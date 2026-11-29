@@ -56,6 +56,7 @@ The web app runs on `http://localhost:5173` and the API on
 `npm run dev --workspace=packages/express-backend`.
 
 Other scripts: `npm run build`, `npm run lint`, `npm run test`.
+For test setup and system-test coverage, see [TESTING.md](./TESTING.md).
 
 Never commit `.env` files or the Supabase service-role key.
 
