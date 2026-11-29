@@ -7,7 +7,7 @@ get meal recommendations. Requirements live in
 ```
 apps/
   web/                # React + Vite + TypeScript client
-  mobile/             # Expo + React Native iOS client (phase 1: auth + API client)
+  mobile/             # Expo + React Native iOS client (phase 2: core screens)
 packages/
   express-backend/    # Express + TypeScript API (Supabase Auth + Postgres)
     supabase/schema.sql   # tables, triggers, RLS policies
@@ -99,17 +99,20 @@ service-role key.
 
 A native iOS client built with Expo and React Native. It talks to the
 same Express API and Supabase project as the web app and reuses the
-types and sign-up rules in `packages/shared`. Phase 1 has Welcome,
-Log in and Sign up screens and one signed-in screen that shows your
-email, whether onboarding is done, and a few recommendations. The
-web app is not affected.
+types, formatting and recommendation helpers in `packages/shared`.
+It has the same screens as the web app, styled like it: Welcome, Log in
+(with Forgot password), Sign up, onboarding, Home (dashboard and
+recommendations), Explore (menu, filters, combos), meal and combo
+details, Saved and Profile. Google sign-in and links that open the app
+are not supported yet.
 
 1. Install **Expo Go** from the App Store on your iPhone.
 2. Install dependencies from the repository root with `npm install`.
 3. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in
-   the three values (`EXPO_PUBLIC_API_URL`,
-   `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`). Use
-   the same Supabase values as `apps/web/.env.local`.
+   the values (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL`,
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and `EXPO_PUBLIC_WEB_URL` for the
+   password reset link). Use the same Supabase values as
+   `apps/web/.env.local`.
 4. Start the API from the repository root:
    `npm run dev --workspace=packages/express-backend`.
 5. Build the shared package once (`npm run build --workspace=packages/shared`),

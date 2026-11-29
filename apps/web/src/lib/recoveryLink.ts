@@ -1,15 +1,6 @@
-export const PASSWORD_RESET_PATH = "/reset-password";
-
-export function isRecoveryLink(
-  pathname: string,
-  hash: string
-): boolean {
-  return (
-    pathname === PASSWORD_RESET_PATH ||
-    hash.includes("type=recovery")
-  );
-}
-
-export function getPasswordResetRedirect(origin: string): string {
-  return `${origin}${PASSWORD_RESET_PATH}`;
-}
+// Moved to packages/shared so the iOS app builds the same reset link.
+export {
+  PASSWORD_RESET_PATH,
+  getPasswordResetRedirect,
+  isRecoveryLink,
+} from "@csc-3100-ama/shared";

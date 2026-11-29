@@ -1,17 +1,28 @@
 import { useState } from "react";
-import { macroMatch, type MenuItem } from "@csc-3100-ama/shared";
+import {
+  cheapestOffering,
+  macroMatch,
+  mealPrice,
+  type MenuItem,
+  allergenLabel,
+  listedLocation,
+  servingLabel,
+  servingStatusText,
+  formatAmount,
+  defaultLogLocation,
+  logLocations,
+  lowerCostAlternative,
+  savedToastText,
+  mealLogFromItem,
+  priceText,
+  unpricedLogNote,
+} from "@csc-3100-ama/shared";
 import { MacroMatchSummary } from "../../components/MacroMatch";
 import { useMealTargets } from "../../hooks/useRecommendations";
-import { allergenLabel } from "../../lib/allergens";
-import { listedLocation } from "../../lib/locations";
-import { servingLabel, servingStatusText } from "../../lib/serving";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
-import { cheapestOffering, mealPrice } from "../../components/MealCard";
 import { useLogMeal } from "../../hooks/useLogMeal";
 import { useMenu } from "../../hooks/useMenu";
-import { formatAmount } from "../../lib/format";
-import { defaultLogLocation, logLocations, mealLogFromItem, priceText, unpricedLogNote } from "../../lib/mealLog";
 import { useSavedMeals } from "../../hooks/useSavedMeals";
 
 export function MealDetailPage({
@@ -45,21 +56,10 @@ export function MealDetailPage({
   const picture = item.name.toLowerCase().includes("chicken rice bowl")
     ? "/assets/figma/chicken-rice-bowl.jpg"
     : null;
-  const alternatives = (menu?.items ?? [])
-    .filter((candidate) => candidate.id !== item.id)
-    .filter((candidate) => {
-      const candidatePrice = mealPrice(candidate);
-      return price == null || candidatePrice == null || candidatePrice < price;
-    })
-    .sort((a, b) => (mealPrice(a) ?? Infinity) - (mealPrice(b) ?? Infinity));
-  const alternative =
-    alternatives.find((candidate) => /greek yogurt parfait/i.test(candidate.name)) ??
-    alternatives[0];
+  const alternative = lowerCostAlternative(item, menu?.items ?? []);
 
   async function toggle(itemToToggle: MenuItem) {
-    const result = await savedMeals.toggle(itemToToggle.id);
-    if (result === null) onToast("Couldn't update saved meals");
-    else onToast(result ? "Meal saved to your plans" : "Meal removed from saved plans");
+    onToast(savedToastText(await savedMeals.toggle(itemToToggle.id)));
   }
 
   async function handleAdd() {

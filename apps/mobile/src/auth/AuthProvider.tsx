@@ -1,5 +1,5 @@
 import type { Session, User } from "@supabase/supabase-js";
-import { normalizeEmail } from "@csc-3100-ama/shared";
+import { getPasswordResetRedirect, normalizeEmail } from "@csc-3100-ama/shared";
 import {
   createContext,
   useContext,
@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { WEB_URL } from "../config";
 import { requireSupabase, supabase, watchAppStateForTokenRefresh } from "../lib/supabase";
 
 interface AuthContextValue {
@@ -17,6 +18,8 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>;
   // Resolves true when a session started, false when email confirmation is required.
   signUp: (name: string, email: string, password: string) => Promise<boolean>;
+  // Sends the same reset email as the web app; its link opens the web reset page.
+  resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -68,6 +71,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         if (error) throw error;
         return data.session !== null;
+      },
+      async resetPassword(email) {
+        const { error } = await requireSupabase().auth.resetPasswordForEmail(normalizeEmail(email), {
+          redirectTo: getPasswordResetRedirect(WEB_URL),
+        });
+        if (error) throw error;
       },
       async signOut() {
         const { error } = await requireSupabase().auth.signOut();

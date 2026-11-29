@@ -41,9 +41,29 @@ describe("api client", () => {
     expect(authHeader(fetchImpl, 0)).toBe("Bearer token-1");
   });
 
+  it("saves, unsaves and lists saved meals and recent meal logs", async () => {
+    const { api, fetchImpl } = setup([
+      jsonResponse(200, []),
+      jsonResponse(200, {}),
+      new Response(null, { status: 204 }),
+      jsonResponse(200, []),
+    ]);
+    await api.fetchSavedMeals();
+    await api.saveMeal("meal 1");
+    await api.unsaveMeal("meal 1");
+    await api.fetchMealLogs("2026-11-01T00:00:00.000Z");
+    const calls = fetchImpl.mock.calls.map(([url, init]) => [url, (init as RequestInit).method]);
+    expect(calls).toEqual([
+      ["http://192.168.1.20:8000/api/saved-meals", undefined],
+      ["http://192.168.1.20:8000/api/saved-meals/meal%201", "PUT"],
+      ["http://192.168.1.20:8000/api/saved-meals/meal%201", "DELETE"],
+      ["http://192.168.1.20:8000/api/meal-logs?from=2026-11-01T00%3A00%3A00.000Z", undefined],
+    ]);
+  });
+
   it("asks for a limited number of recommendations", async () => {
     const { api, fetchImpl } = setup([jsonResponse(200, { recommendations: [] })]);
-    await api.fetchRecommendations(3);
+    await api.fetchRecommendations({ limit: 3 });
     expect(fetchImpl.mock.calls[0][0]).toBe("http://192.168.1.20:8000/api/recommendations?limit=3");
   });
 

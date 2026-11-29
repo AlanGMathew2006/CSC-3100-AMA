@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import type { MenuItem } from "@csc-3100-ama/shared";
+import {
+  type MenuItem,
+  errorMessage,
+  recentChoiceLabel,
+  recentChoicesFrom,
+  savedMenuItems,
+} from "@csc-3100-ama/shared";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
 import { MealCard } from "../../components/MealCard";
 import { useMenu } from "../../hooks/useMenu";
 import { useSavedMeals } from "../../hooks/useSavedMeals";
 import { fetchMealLogs } from "../../lib/api";
-import { errorMessage } from "../../lib/errors";
 import type { MealLogInput } from "../../types/dashboard";
 
 export function SavedMealsPage({
@@ -25,44 +30,15 @@ export function SavedMealsPage({
 
   const loadRecentChoices = useCallback(() => {
     setRecentError("");
-    const from = new Date();
-    from.setDate(from.getDate() - 14);
-    void fetchMealLogs(from.toISOString())
+    void fetchMealLogs(recentChoicesFrom())
       .then((logs) => setRecentChoices(logs))
       .catch((err: unknown) => setRecentError(errorMessage(err)));
   }, []);
 
   useEffect(loadRecentChoices, [loadRecentChoices]);
 
-  const menuItems = menu?.items ?? [];
-  const savedItems = saved.meals.flatMap((entry) => {
-    const id = entry.meal?.id;
-    if (!id || !entry.meal) return [];
-    const matched = menuItems.find((item) => item.id === id);
-    if (matched) return [matched];
-    return [{
-      ...entry.meal,
-      restaurant: "Campus dining",
-      category: "Saved meal",
-      serving: null,
-      meal_component: null,
-      offerings: [],
-    } satisfies MenuItem];
-  });
-  const recentLabel = (date?: string) => {
-    if (!date) return "Recently";
-    const current = new Date(date);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    const dayLabel =
-      current.toDateString() === today.toDateString()
-        ? "Today"
-        : current.toDateString() === yesterday.toDateString()
-          ? "Yesterday"
-          : current.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    return `${dayLabel}, ${current.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-  };
+  const savedItems = savedMenuItems(saved.meals, menu?.items ?? []);
+  const recentLabel = recentChoiceLabel;
 
   async function handleUnsave(item: MenuItem) {
     const result = await saved.toggle(item.id);

@@ -8,21 +8,23 @@ import {
   type MenuCombo,
   type MenuItem,
   type SlotPicks,
+  formatAmount,
+  comboLog,
+  buildYourOwnPicks,
+  fixedComboPicks,
+  servingsLabel,
+  type ComboPick,
+  servingLabel,
+  servingStatusText,
 } from "@csc-3100-ama/shared";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
 import { OpenBadge } from "../../components/MealCard";
 import { useLogMeal } from "../../hooks/useLogMeal";
 import { useMenu } from "../../hooks/useMenu";
-import { formatAmount } from "../../lib/format";
-import { comboLog, type ComboPick } from "../../lib/mealLog";
-import { servingLabel, servingStatusText } from "../../lib/serving";
 
 const money = (amount: number) => `$${amount.toFixed(2)}`;
 const SLOT_LABELS: Record<ComboSlot, string> = { side: "Side", drink: "Drink" };
-// "½ Fried Rice", "2× Teriyaki Chicken", "Chow Mein".
-const servingsLabel = (servings: number, name: string) =>
-  servings === 0.5 ? `½ ${name}` : servings === 1 ? name : `${servings}× ${name}`;
 const byName = (a: MenuItem, b: MenuItem) => a.name.localeCompare(b.name);
 
 function ChoiceSelect({
@@ -83,32 +85,18 @@ export function ComboDetailPage({
   const verified = !buildYourOwn && combo.contents?.verified === true;
   const fixedParts = verified ? comboParts(combo, menu?.items ?? [], slotPicks) : [];
   // Every part must be in the menu to show or log its nutrition.
-  const fixedPicks: ComboPick[] | null =
-    fixedParts.length && fixedParts.every((part) => part.item)
-      ? fixedParts.flatMap((part) => (part.item ? [{ item: part.item, servings: part.servings }] : []))
-      : null;
+  const fixedPicks = fixedComboPicks(fixedParts);
 
   const find = (id: string) => parts.find((item) => item.id === id);
   const base = find(baseId);
   const secondBase = find(secondBaseId);
   const chosenEntrees = entreeIds.map(find);
-  const complete = Boolean(base) && chosenEntrees.every(Boolean);
-  const picks: ComboPick[] = complete
-    ? [
-        ...(base && secondBase
-          ? [
-              { item: base, servings: 0.5 },
-              { item: secondBase, servings: 0.5 },
-            ]
-          : base
-            ? [{ item: base, servings: 1 }]
-            : []),
-        ...chosenEntrees.flatMap((item) => (item ? [{ item, servings: 1 }] : [])),
-      ]
-    : [];
+  const picks = buildYourOwnPicks(base, secondBase, chosenEntrees);
+  const complete = picks !== null;
+
   const totals = buildYourOwn
     ? complete
-      ? sumMacros(picks)
+      ? sumMacros(picks ?? [])
       : null
     : verified
       ? comboNutrition(combo, menu?.items ?? [], slotPicks)
