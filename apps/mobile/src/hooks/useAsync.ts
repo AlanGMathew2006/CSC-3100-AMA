@@ -51,7 +51,6 @@ export function useLoad<T>(load: () => Promise<T>, enabled = true, refreshKey = 
       latest.current += 1;
     };
     // refreshKey is only here to run the request again when it changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, run, refreshKey]);
 
   return { ...state, reload };
