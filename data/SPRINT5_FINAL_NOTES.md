@@ -51,4 +51,11 @@ Because #84 is included in the others, whichever is merged first brings it in; t
 
 ## 4. Allergen follow-up (Part 6)
 
-See the end of this file once the attempt is done.
+One more attempt on 2026-11-28 with headless Chromium (no login, no captcha solving). Nothing could be verified, so there is no PR and the data files are unchanged.
+
+- **Subway** (46 subs): subway.com menu pages (`/en-us/menunutrition/menu/all` and a sub page) fail with `ERR_HTTP2_PROTOCOL_ERROR` on two tries each, so no default build could be read.
+- **Panda Express** (20): `pandaexpress.com/nutritioninformation` answers HTTP 403 again. Stopped there, as planned.
+- **Taco Bell** (4): the tacobell.com product pages (Chips & Guacamole, Creamy Jalapeño Sauce, Side of Nacho Cheese) fail with the same HTTP/2 error.
+- **Chick-fil-A Iced Coffee**: the official page now shows the Iced Coffee as 240 cal / 8 g protein / 4.5 g fat made with 2% milk. Our campus row is 200 cal / 7 g / 4 g, so it is not the same product and was left unverified. Cold Brew was not found on a page that matches 130 cal.
+
+Still a job for a person in a normal browser: Subway default builds, the Panda allergen PDF and the Taco Bell sides.
