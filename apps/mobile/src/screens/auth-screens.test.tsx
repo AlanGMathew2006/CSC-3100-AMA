@@ -4,8 +4,9 @@ import { SignupScreen } from "./SignupScreen";
 
 const mockSignIn = jest.fn();
 const mockSignUp = jest.fn();
+const mockResetPassword = jest.fn();
 jest.mock("../auth/AuthProvider", () => ({
-  useAuth: () => ({ signIn: mockSignIn, signUp: mockSignUp }),
+  useAuth: () => ({ signIn: mockSignIn, signUp: mockSignUp, resetPassword: mockResetPassword }),
 }));
 
 const longPassword = "correct horse battery";
@@ -13,6 +14,35 @@ const longPassword = "correct horse battery";
 beforeEach(() => {
   mockSignIn.mockReset().mockResolvedValue(undefined);
   mockSignUp.mockReset().mockResolvedValue(false);
+  mockResetPassword.mockReset().mockResolvedValue(undefined);
+});
+
+describe("LoginScreen, forgot password", () => {
+  it("asks for a valid email first", async () => {
+    await render(<LoginScreen onCreateAccount={jest.fn()} />);
+    await fireEvent.press(screen.getByRole("link", { name: "Forgot password?" }));
+    expect(await screen.findByText("Enter your email above, then choose Forgot password.")).toBeTruthy();
+    expect(mockResetPassword).not.toHaveBeenCalled();
+  });
+
+  it("sends the reset email and says to check the inbox", async () => {
+    await render(<LoginScreen onCreateAccount={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText("Email"), "Sam@Example.com");
+    await fireEvent.press(screen.getByRole("link", { name: "Forgot password?" }));
+    expect(
+      await screen.findByText("Check your email to reset your password, then log in here."),
+    ).toBeTruthy();
+    expect(mockResetPassword).toHaveBeenCalledWith("Sam@Example.com");
+  });
+
+  it("shows the error when sending fails", async () => {
+    mockResetPassword.mockRejectedValue(new Error("Email rate limit exceeded"));
+    await render(<LoginScreen onCreateAccount={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText("Email"), "sam@example.com");
+    await fireEvent.press(screen.getByRole("link", { name: "Forgot password?" }));
+    await waitFor(() => expect(screen.queryByText(/Check your email/)).toBeNull());
+    expect(await screen.findByText(/rate limit|Something went wrong|try again/i)).toBeTruthy();
+  });
 });
 
 describe("LoginScreen", () => {
