@@ -1,12 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { api } from "../lib/api";
-import { DASHBOARD, MENU, PREFERENCES, PROFILE, RECOMMENDATIONS } from "../test/fixtures";
+import { DASHBOARD, MEAL_TARGETS, MENU, PREFERENCES, PROFILE, RECOMMENDATIONS } from "../test/fixtures";
 import { MainTabs } from "./MainTabs";
 
 jest.mock("../lib/api", () => ({
   api: {
     fetchDashboard: jest.fn(),
     fetchMenu: jest.fn(),
+    fetchMealTargets: jest.fn(),
+    fetchSavedMeals: jest.fn(),
+    fetchMealLogs: jest.fn(),
     fetchRecommendations: jest.fn(),
     fetchPreferences: jest.fn(),
     logMeal: jest.fn(),
@@ -23,6 +26,9 @@ const mocked = jest.mocked(api);
 beforeEach(() => {
   mocked.fetchDashboard.mockReset().mockResolvedValue(DASHBOARD);
   mocked.fetchMenu.mockReset().mockResolvedValue(MENU);
+  mocked.fetchMealTargets.mockReset().mockResolvedValue(MEAL_TARGETS);
+  mocked.fetchSavedMeals.mockReset().mockResolvedValue([]);
+  mocked.fetchMealLogs.mockReset().mockResolvedValue([]);
   mocked.fetchRecommendations.mockReset().mockResolvedValue(RECOMMENDATIONS);
   mocked.fetchPreferences.mockReset().mockResolvedValue(PREFERENCES);
 });
@@ -37,14 +43,23 @@ describe("MainTabs", () => {
     expect(await screen.findByText("What should I eat next?")).toBeTruthy();
   });
 
-  it("says Explore and Saved are coming in the next phase", async () => {
+  it("opens Explore and Saved with their screens", async () => {
     await render(<MainTabs profile={PROFILE} onProfileChanged={jest.fn()} />);
     await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
     expect(await screen.findByText("Explore Meals")).toBeTruthy();
-    expect(screen.getByText(/Explore is coming in the next phase/)).toBeTruthy();
+    expect(await screen.findByText("Chick-fil-A Deluxe Sandwich")).toBeTruthy();
 
     await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
     expect(await screen.findByText("Saved Plans")).toBeTruthy();
-    expect(screen.getByText(/Saved plans are coming in the next phase/)).toBeTruthy();
+    expect(await screen.findByText("No saved meals yet. Explore the menu and bookmark a meal.")).toBeTruthy();
+  });
+
+  it("opens a meal from Explore and goes back", async () => {
+    await render(<MainTabs profile={PROFILE} onProfileChanged={jest.fn()} />);
+    await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^Chick-fil-A Deluxe Sandwich, \$7\.45/ }));
+    expect(await screen.findByText("Meal Details")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Meal Details" }));
+    expect(await screen.findByText("Explore Meals")).toBeTruthy();
   });
 });

@@ -8,6 +8,7 @@ import {
   recommendationLabel,
   recommendationLog,
   servingLabel,
+  type MenuItem,
   type Recommendation,
 } from "@csc-3100-ama/shared";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -24,9 +25,16 @@ import { useMenu } from "../hooks/useMenu";
 import { backShadow, radii, useStyles, useTheme, type Palette } from "../theme";
 
 // A whole recommended meal (several items, maybe a combo): RecommendationDetailPage on the web.
-// The item cards open each item's own details on the web; those come with Explore in the next
-// phase, so here they are not tappable.
-export function RecommendationDetailScreen({ rec, onBack }: { rec: Recommendation; onBack: () => void }) {
+// The item cards open each item's own details, like the web.
+export function RecommendationDetailScreen({
+  rec,
+  onBack,
+  onSelectMeal,
+}: {
+  rec: Recommendation;
+  onBack: () => void;
+  onSelectMeal?: (item: MenuItem) => void;
+}) {
   const styles = useStyles(makeStyles);
   const { palette } = useTheme();
   const toast = useToast();
@@ -86,7 +94,13 @@ export function RecommendationDetailScreen({ rec, onBack }: { rec: Recommendatio
             const meal = menuItems.find((item) => item.id === part.meal_id);
             const serving = meal ? servingLabel(meal) : null;
             return (
-              <View key={`${part.meal_id}-${index}`} style={styles.itemCard}>
+              <Pressable
+                key={`${part.meal_id}-${index}`}
+                accessibilityRole={meal && onSelectMeal ? "button" : undefined}
+                accessibilityLabel={meal && onSelectMeal ? `${quantityLabel(part.quantity, part.name)} details` : undefined}
+                disabled={!meal || !onSelectMeal}
+                onPress={() => meal && onSelectMeal?.(meal)}
+                style={styles.itemCard}>
                 <GradientBox size={48} radius={8} />
                 <View style={styles.itemCopy}>
                   <Text style={styles.itemName}>{quantityLabel(part.quantity, part.name)}</Text>
@@ -96,7 +110,7 @@ export function RecommendationDetailScreen({ rec, onBack }: { rec: Recommendatio
                   </Text>
                 </View>
                 <Text style={styles.itemPrice}>{linePrice(part)}</Text>
-              </View>
+              </Pressable>
             );
           })}
         </View>

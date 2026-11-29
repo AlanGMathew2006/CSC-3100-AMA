@@ -3,7 +3,8 @@ import { useState } from "react";
 import { api } from "../lib/api";
 
 // Logs one meal to today (POST /api/meal-logs); same behavior as the web useLogMeal.
-export function useLogMeal() {
+// `onError` also gets the message (e.g. for a toast, where the page text may be scrolled out of view).
+export function useLogMeal({ onError }: { onError?: (message: string) => void } = {}) {
   const [logging, setLogging] = useState(false);
   const [error, setError] = useState("");
 
@@ -12,6 +13,7 @@ export function useLogMeal() {
     const failure = await submitMealLog(meal, api.logMeal);
     setError(failure ?? "");
     setLogging(false);
+    if (failure) onError?.(failure);
     return failure === null;
   }
 
