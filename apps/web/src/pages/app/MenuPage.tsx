@@ -1,11 +1,18 @@
 import { useMemo, useState } from "react";
 import {
-  keepOpenOfferings,
+  EXPLORE_FILTERS,
+  type ExploreFilter,
+  emptyMenuText,
+  exploreFilterOptions,
+  exploreItems,
+  exploreLocations,
+  locationStatuses,
   macroMatch,
-  mealPrice,
+  savedToastText,
   type MenuCombo,
   type MenuItem,
-  type OpenStatus,
+  unknownHoursNote,
+  visibleCombos,
   logLocations,
   mealLogFromItem,
   unpricedLogNote,
@@ -19,9 +26,6 @@ import { useMenu } from "../../hooks/useMenu";
 import { useLogMeal } from "../../hooks/useLogMeal";
 import { useMealTargets } from "../../hooks/useRecommendations";
 import { useSavedMeals } from "../../hooks/useSavedMeals";
-
-const FILTERS = ["Location", "Price", "Protein", "Calories", "Dietary"] as const;
-type Filter = (typeof FILTERS)[number];
 
 export function MenuPage({
   onNavigate,
@@ -39,99 +43,25 @@ export function MenuPage({
   const log = useLogMeal({ onError: (message) => onToast(`Couldn't add to today: ${message}`) });
   const mealTargets = useMealTargets();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("Location");
+  const [filter, setFilter] = useState<ExploreFilter>("Location");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterSelection, setFilterSelection] = useState("");
   const [openNow, setOpenNow] = useState(false);
   const search = query.trim().toLowerCase();
 
-  const locations = useMemo(() => {
-    const byId = new Map<string, string>();
-    for (const item of menu?.items ?? []) {
-      for (const offering of [...item.offerings, ...(item.restaurant_locations ?? [])]) {
-        byId.set(offering.location_id, offering.campus_area ?? offering.location_name);
-      }
-    }
-    return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [menu]);
-  // Open status comes from the server when the menu loads; filtering here avoids a refetch.
-  const locationStatuses = useMemo(() => {
-    const byId = new Map<string, { name: string; status: OpenStatus }>();
-    for (const item of menu?.items ?? []) {
-      for (const offering of [...item.offerings, ...(item.restaurant_locations ?? [])]) {
-        byId.set(offering.location_id, {
-          name: offering.location_name,
-          status: offering.open_status,
-        });
-      }
-    }
-    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [menu]);
-  const unknownHoursCount = locationStatuses.filter((l) => l.status === "unknown").length;
-  // "Open now" also hides combos that aren't served now (e.g. breakfast meals after 10:30).
-  const combos = (menu?.combos ?? []).filter(
-    (combo) => !openNow || combo.availability !== "not_now",
+  const menuItems = menu?.items ?? [];
+  const locations = useMemo(() => exploreLocations(menuItems), [menu]);
+  const locationStatusList = useMemo(() => locationStatuses(menuItems), [menu]);
+  const hoursNote = unknownHoursNote(locationStatusList);
+  const combos = visibleCombos(menu?.combos ?? [], openNow);
+  const items = useMemo(
+    () => exploreItems(menuItems, { search, filter, selection: filterSelection, openNow }),
+    [filter, filterSelection, menu, openNow, search],
   );
-  const items = useMemo(() => {
-    const available = openNow ? keepOpenOfferings(menu?.items ?? []) : (menu?.items ?? []);
-    const filtered = available.filter((item) => {
-      const matchesSearch = `${item.name} ${item.category} ${item.restaurant}`
-        .toLowerCase()
-        .includes(search);
-      if (!matchesSearch) return false;
-      if (!filterSelection) return true;
-      if (filterSelection.startsWith("location:")) {
-        return [...item.offerings, ...(item.restaurant_locations ?? [])].some(
-          (offering) => offering.location_id === filterSelection.slice("location:".length),
-        );
-      }
-      if (filterSelection === "price:10") return (mealPrice(item) ?? Infinity) < 10;
-      if (filterSelection === "price:12") return (mealPrice(item) ?? Infinity) <= 12;
-      if (filterSelection === "protein:20") return (item.protein_g ?? 0) >= 20;
-      if (filterSelection === "protein:30") return (item.protein_g ?? 0) >= 30;
-      if (filterSelection === "calories:500") return (item.calories ?? Infinity) <= 500;
-      if (filterSelection === "calories:600") return (item.calories ?? Infinity) <= 600;
-      if (filterSelection.startsWith("diet:")) {
-        const diet = filterSelection.slice("diet:".length);
-        return item.tags?.some((tag) =>
-          tag.toLowerCase().replace(/_/g, "-").includes(diet),
-        ) ?? false;
-      }
-      return true;
-    });
-    return filtered.sort((a, b) => {
-      if (filter === "Price") return (mealPrice(a) ?? Infinity) - (mealPrice(b) ?? Infinity);
-      if (filter === "Protein") return (b.protein_g ?? -1) - (a.protein_g ?? -1);
-      if (filter === "Calories") return (a.calories ?? Infinity) - (b.calories ?? Infinity);
-      if (filter === "Dietary") {
-        const score = (item: MenuItem) =>
-          /tofu|vegan|vegetarian|veggie|salad/i.test(`${item.name} ${item.category}`) ? 1 : 0;
-        return score(b) - score(a);
-      }
-      return a.restaurant.localeCompare(b.restaurant);
-    });
-  }, [filter, filterSelection, menu, openNow, search]);
-
-  const filterOptions = useMemo(() => {
-    if (filter === "Location") {
-      return [
-        ["", "All locations"],
-        ...locations.map(([id, label]) => [`location:${id}`, label]),
-      ];
-    }
-    if (filter === "Price") return [["", "Any price"], ["price:10", "Under $10"], ["price:12", "Under $12"]];
-    if (filter === "Protein") return [["", "Any protein"], ["protein:20", "20g or more"], ["protein:30", "30g or more"]];
-    if (filter === "Calories") return [["", "Any calories"], ["calories:500", "500 or fewer"], ["calories:600", "600 or fewer"]];
-    return [["", "Any diet"], ["diet:vegetarian", "Vegetarian"], ["diet:vegan", "Vegan"], ["diet:gluten-free", "Gluten-free"]];
-  }, [filter, locations]);
+  const filterOptions = useMemo(() => exploreFilterOptions(filter, locations), [filter, locations]);
 
   async function handleToggle(item: MenuItem) {
-    const result = await saved.toggle(item.id);
-    if (result !== null) {
-      onToast(result ? "Meal saved to your plans" : "Meal removed from saved plans");
-    } else {
-      onToast("Couldn't update saved meals");
-    }
+    onToast(savedToastText(await saved.toggle(item.id)));
   }
 
   // Sold at one place: log it right away. Otherwise open the details so the user picks where.
@@ -175,7 +105,7 @@ export function MenuPage({
         </label>
 
         <div className="explore-filters" role="group" aria-label="Sort meals">
-          {FILTERS.map((option) => (
+          {EXPLORE_FILTERS.map((option) => (
             <button
               key={option}
               type="button"
@@ -201,12 +131,8 @@ export function MenuPage({
             Open now
           </button>
         </div>
-        {openNow && unknownHoursCount > 0 && (
-          <p className="field-helper" role="status">
-            {unknownHoursCount === locationStatuses.length
-              ? "Hours aren't available for any location yet, so every meal is still shown."
-              : `Hours aren't available for ${unknownHoursCount} location${unknownHoursCount === 1 ? "" : "s"}, so their meals are still shown.`}
-          </p>
+        {openNow && hoursNote && (
+          <p className="field-helper" role="status">{hoursNote}</p>
         )}
         {filterOpen && (
           <label className="filter-select-wrap">
@@ -245,14 +171,14 @@ export function MenuPage({
           </ul>
         ) : (
           <p className="empty-card">
-            {search ? `No meals match “${query.trim()}”.` : "No meals are available right now."}
+            {emptyMenuText(query.trim())}
           </p>
         )}
 
-        {locationStatuses.length > 0 && (
+        {locationStatusList.length > 0 && (
           <section className="combo-section" aria-labelledby="location-hours-heading">
             <h2 id="location-hours-heading">Dining Locations</h2>
-            {locationStatuses.map((location) => (
+            {locationStatusList.map((location) => (
               <article className="combo-card" key={location.name}>
                 <strong>{location.name}</strong>
                 <OpenBadge status={location.status} />
