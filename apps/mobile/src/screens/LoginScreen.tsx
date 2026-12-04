@@ -1,26 +1,29 @@
-import { authErrorMessage, isInvalidCredentials } from "@csc-3100-ama/shared";
+import { authErrorMessage, isInvalidCredentials, isValidEmail, normalizeEmail } from "@csc-3100-ama/shared";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { AuthPage, IntroBlock } from "../components/AuthLayout";
-import { Field, FormMessage, LinkText, PrimaryButton } from "../components/FormFields";
+import { Field, FormMessage, LinkButton, LinkText, PrimaryButton } from "../components/FormFields";
 import { Text } from "../components/Text";
 import { validateLogin, type LoginField } from "../lib/loginValidation";
 import { useStyles } from "../theme";
 
-// LoginPage on the web, without the Google button and "Forgot password?" (both need the
-// deep-link work planned for phase 4).
+// LoginPage on the web, without the Google button (it needs the deep-link work planned for
+// phase 4). "Forgot password?" sends the same reset email as the web; its link opens the web
+// reset page in the browser.
 export function LoginScreen({ onCreateAccount }: { onCreateAccount: () => void }) {
   const styles = useStyles(makeStyles);
-  const { signIn } = useAuth();
+  const { signIn, resetPassword } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [invalidField, setInvalidField] = useState<LoginField | "both" | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit() {
     setError("");
+    setNotice("");
     setInvalidField(null);
     const issue = validateLogin(email, password);
     if (issue) {
@@ -36,6 +39,22 @@ export function LoginScreen({ onCreateAccount }: { onCreateAccount: () => void }
       setError(authErrorMessage(err));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleForgotPassword() {
+    setError("");
+    setInvalidField(null);
+    setNotice("");
+    if (!isValidEmail(normalizeEmail(email))) {
+      setError("Enter your email above, then choose Forgot password.");
+      return;
+    }
+    try {
+      await resetPassword(email);
+      setNotice("Check your email to reset your password, then log in here.");
+    } catch (err) {
+      setError(authErrorMessage(err));
     }
   }
 
@@ -64,7 +83,8 @@ export function LoginScreen({ onCreateAccount }: { onCreateAccount: () => void }
           textContentType="password"
           invalid={flagged("password")}
         />
-        <FormMessage error={error} />
+        <FormMessage error={error} notice={notice} />
+        <LinkButton label="Forgot password?" align="right" onPress={() => void handleForgotPassword()} />
       </View>
 
       <View style={styles.actions}>

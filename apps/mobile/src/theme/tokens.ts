@@ -201,7 +201,7 @@ export const dark: Palette = {
   selectedBg: "#2e7d62",
   selectedBorder: "#2e7d62",
   selectedText: "#f3f6f4",
-  brandText: "#154734",
+  brandText: "#f3f6f4",
   brandAccent: "#c5b783",
   navBg: "#154734",
   navText: "#f3f6f4",

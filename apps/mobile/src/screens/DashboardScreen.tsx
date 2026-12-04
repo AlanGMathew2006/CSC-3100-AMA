@@ -14,9 +14,11 @@ import {
   ringLegendText,
   recommendationEntries,
   recommendationLog,
+  savedToastText,
   weeklyBarPercent,
   weeklyDays,
   type DashboardView,
+  type MenuItem,
   type NutrientKey,
   type Recommendation,
 } from "@csc-3100-ama/shared";
@@ -35,6 +37,7 @@ import { Text } from "../components/Text";
 import { useToast } from "../components/Toast";
 import { useDashboard } from "../hooks/useDashboard";
 import { useMenu } from "../hooks/useMenu";
+import { useSavedMeals } from "../hooks/useSavedMeals";
 import { usePreferences } from "../hooks/usePreferences";
 import { useRecommendations } from "../hooks/useRecommendations";
 import { cardShadow, radii, spacing, useStyles, useTheme, type Palette } from "../theme";
@@ -43,10 +46,13 @@ import { cardShadow, radii, spacing, useStyles, useTheme, type Palette } from ".
 // view, which reloads everything (the web page reloads each time it is opened).
 export function DashboardScreen({
   onOpenRecommendation,
+  onOpenMeal,
   onNavigate,
   refreshKey = 0,
 }: {
   onOpenRecommendation: (rec: Recommendation) => void;
+  // A single-item recommendation opens that meal's details (like the web); several items open the recommendation.
+  onOpenMeal?: (item: MenuItem) => void;
   onNavigate: (tab: AppTab) => void;
   refreshKey?: number;
 }) {
@@ -56,6 +62,7 @@ export function DashboardScreen({
   const toast = useToast();
   const { data, error, logging, reload, addMeal } = useDashboard(refreshKey);
   const menu = useMenu(refreshKey);
+  const saved = useSavedMeals(refreshKey);
   // The hero pick plus up to 3 more for "Best options".
   const recs = useRecommendations({ limit: 4 }, refreshKey);
   const preferences = usePreferences(refreshKey);
@@ -74,6 +81,11 @@ export function DashboardScreen({
     () => recommendationEntries(recs.data?.recommendations ?? [], menu.menu?.items ?? []),
     [recs.data, menu.menu],
   );
+  const openEntry = ({ rec, meal, single }: (typeof recommendations)[number]) =>
+    single && meal && onOpenMeal ? onOpenMeal(meal) : onOpenRecommendation(rec);
+  async function toggleSaved(item: MenuItem) {
+    toast(savedToastText(await saved.toggle(item.id)));
+  }
   const emptyReason = recs.loading ? null : (recs.data?.reason ?? null);
   const weekDays = useMemo(() => weeklyDays(data?.week_logs, new Date()), [data?.week_logs]);
   const maxDaily = maxDailyCalories(weekDays, caloriesGoal, view === "daily" ? 1 : 7);
@@ -255,12 +267,18 @@ export function DashboardScreen({
             <Text accessibilityRole="header" style={styles.recommendHeading}>
               What should I eat next?
             </Text>
-            <MealCard item={hero.item} onSelect={() => onOpenRecommendation(hero.rec)} />
+            <MealCard
+              item={hero.item}
+              saved={saved.isSaved(hero.item.id)}
+              hideBookmark={!hero.single}
+              onSelect={() => openEntry(hero)}
+              onToggleSaved={() => void toggleSaved(hero.item)}
+            />
             {hero.includes && <Text style={styles.explanation}>{hero.includes}</Text>}
             <Text style={styles.explanation}>{hero.rec.explanation}</Text>
             <MacroMatchSummary match={hero.rec.macro_match} />
             <View style={styles.mealActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="View Meal" onPress={() => onOpenRecommendation(hero.rec)}>
+              <Pressable accessibilityRole="button" accessibilityLabel="View Meal" onPress={() => openEntry(hero)}>
                 <Text style={styles.textLink}>View Meal</Text>
               </Pressable>
               <Pressable
@@ -282,7 +300,13 @@ export function DashboardScreen({
               {/* The hero pick is shown above, so this lists the next best options. */}
               {recommendations.slice(1).map((entry, index) => (
                 <View key={`${entry.rec.location.id}-${index}`} style={styles.option}>
-                  <MealCard item={entry.item} onSelect={() => onOpenRecommendation(entry.rec)} />
+                  <MealCard
+                    item={entry.item}
+                    saved={saved.isSaved(entry.item.id)}
+                    hideBookmark={!entry.single}
+                    onSelect={() => openEntry(entry)}
+                    onToggleSaved={() => void toggleSaved(entry.item)}
+                  />
                   {entry.includes && <Text style={styles.explanation}>{entry.includes}</Text>}
                   <Text style={styles.explanation}>
                     {macroScoreText(entry.rec.macro_match.score)} · {entry.rec.explanation}

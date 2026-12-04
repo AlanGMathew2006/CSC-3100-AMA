@@ -29,19 +29,30 @@ export function OpenBadge({ status }: { status: OpenStatus }) {
 }
 
 // One meal as a card: where it is, its name, price, calories and protein. The dashboard passes a
-// whole recommendation wrapped as one item. Same markup as the web MealCard; the bookmark and
-// "+" buttons come with the Saved and Explore screens in the next phase.
+// whole recommendation wrapped as one item. Same as the web MealCard, with its bookmark and the
+// small "+" button that adds the item to today (only where a screen passes `onAdd`).
 export function MealCard({
   item,
+  saved = false,
   showOpenStatus = false,
   macroScore,
+  hideBookmark = false,
+  onAdd,
+  adding = false,
   onSelect,
+  onToggleSaved,
 }: {
   item: MenuItem;
+  saved?: boolean;
   showOpenStatus?: boolean;
   // Macro Match against the next meal's targets; omit to hide, null shows "unavailable".
   macroScore?: number | null;
+  // For multi-item recommendations, where saving one item would be misleading.
+  hideBookmark?: boolean;
+  onAdd?: () => void;
+  adding?: boolean;
   onSelect: () => void;
+  onToggleSaved?: () => void;
 }) {
   const styles = useStyles(makeStyles);
   const { palette } = useTheme();
@@ -91,7 +102,40 @@ export function MealCard({
           </View>
         </View>
       </Pressable>
+      {onAdd && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Add ${item.name} to today`}
+          accessibilityState={{ disabled: adding }}
+          disabled={adding}
+          hitSlop={8}
+          style={[styles.add, adding && styles.addDisabled]}
+          onPress={onAdd}>
+          <Text style={styles.addText}>+</Text>
+        </Pressable>
+      )}
+      {!hideBookmark && onToggleSaved && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={saved ? `Remove ${item.name} from saved meals` : `Save ${item.name}`}
+          accessibilityState={{ selected: saved }}
+          hitSlop={8}
+          style={styles.bookmark}
+          onPress={onToggleSaved}>
+          <BookmarkIcon saved={saved} size={18} />
+        </Pressable>
+      )}
     </View>
+  );
+}
+
+// Outline when not saved, filled teal (green in dark mode) when saved: .bookmark-button--saved.
+export function BookmarkIcon({ saved, size }: { saved: boolean; size: number }) {
+  const { palette } = useTheme();
+  return saved ? (
+    <Icon name="bookmarkSaved" color={palette.mode === "dark" ? "#2e7d62" : palette.legend.fiber} size={size} />
+  ) : (
+    <Icon name="bookmark" color={palette.iconMuted} size={size} />
   );
 }
 
@@ -107,6 +151,20 @@ const makeStyles = (p: Palette) =>
       ...(p.cardShadow ? cardShadow : null),
     },
     // 12px top and 11px bottom; 38px on the right keeps clear of the bookmark space.
+    bookmark: { position: "absolute", top: 10, right: 10, width: 22, height: 22, alignItems: "center", justifyContent: "center" },
+    add: {
+      position: "absolute",
+      right: 10,
+      bottom: 10,
+      width: 24,
+      height: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 12,
+      backgroundColor: p.green,
+    },
+    addDisabled: { opacity: 0.5 },
+    addText: { fontSize: 16, lineHeight: 18, fontWeight: "800", color: "#ffffff" },
     main: { paddingTop: 12, paddingBottom: 11, paddingLeft: 14, paddingRight: 38 },
     topRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     heading: { flex: 1, minWidth: 0, gap: 3 },

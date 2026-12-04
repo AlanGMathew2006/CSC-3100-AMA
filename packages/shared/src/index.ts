@@ -122,3 +122,5 @@ export * from "./onboarding.js";
 export * from "./recommendation-helpers.js";
 export * from "./serving.js";
 export * from "./auth-errors.js";
+export * from "./recovery.js";
+export * from "./explore.js";

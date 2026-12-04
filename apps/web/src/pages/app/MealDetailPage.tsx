@@ -11,6 +11,8 @@ import {
   formatAmount,
   defaultLogLocation,
   logLocations,
+  lowerCostAlternative,
+  savedToastText,
   mealLogFromItem,
   priceText,
   unpricedLogNote,
@@ -54,21 +56,10 @@ export function MealDetailPage({
   const picture = item.name.toLowerCase().includes("chicken rice bowl")
     ? "/assets/figma/chicken-rice-bowl.jpg"
     : null;
-  // Only a known, lower price counts: unpriced and free items can't be called "lower-cost".
-  const alternatives = (menu?.items ?? [])
-    .filter((candidate) => {
-      const candidatePrice = mealPrice(candidate);
-      return candidate.id !== item.id && price != null && candidatePrice != null && candidatePrice < price;
-    })
-    .sort((a, b) => (mealPrice(a) ?? Infinity) - (mealPrice(b) ?? Infinity));
-  const alternative =
-    alternatives.find((candidate) => /greek yogurt parfait/i.test(candidate.name)) ??
-    alternatives[0];
+  const alternative = lowerCostAlternative(item, menu?.items ?? []);
 
   async function toggle(itemToToggle: MenuItem) {
-    const result = await savedMeals.toggle(itemToToggle.id);
-    if (result === null) onToast("Couldn't update saved meals");
-    else onToast(result ? "Meal saved to your plans" : "Meal removed from saved plans");
+    onToast(savedToastText(await savedMeals.toggle(itemToToggle.id)));
   }
 
   async function handleAdd() {

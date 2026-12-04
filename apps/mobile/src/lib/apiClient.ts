@@ -11,6 +11,7 @@ import {
   type ProfileInput,
   type RecommendationParams,
   type RecommendationsResponse,
+  type SavedMeal,
   type UserPreferences,
 } from "@csc-3100-ama/shared";
 
@@ -87,6 +88,13 @@ export function createApiClient(deps: ApiDeps) {
     updatePreferences: (fields: Partial<UserPreferences>) =>
       request<UserPreferences>("/api/preferences", { method: "PUT", body: JSON.stringify(fields) }),
     fetchLocations: () => request<DiningLocation[]>("/api/locations"),
+    fetchMealLogs: (from?: string) =>
+      request<MealLogInput[]>(`/api/meal-logs${from ? `?${new URLSearchParams({ from })}` : ""}`),
+    fetchSavedMeals: () => request<SavedMeal[]>("/api/saved-meals"),
+    saveMeal: (mealId: string) =>
+      request<unknown>(`/api/saved-meals/${encodeURIComponent(mealId)}`, { method: "PUT" }),
+    unsaveMeal: (mealId: string) =>
+      request<void>(`/api/saved-meals/${encodeURIComponent(mealId)}`, { method: "DELETE" }),
     logMeal: (meal: MealLogInput) =>
       request<unknown>("/api/meal-logs", { method: "POST", body: JSON.stringify(meal) }),
   };

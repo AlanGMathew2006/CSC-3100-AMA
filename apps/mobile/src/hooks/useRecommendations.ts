@@ -14,3 +14,10 @@ export function useRecommendations(
   );
   return useLoad(load, true, refreshKey);
 }
+
+const loadMealTargets = () => api.fetchMealTargets();
+
+// Per-meal targets only (for scoring single items without running the optimizer).
+export function useMealTargets(refreshKey = 0) {
+  return useLoad(loadMealTargets, true, refreshKey);
+}
