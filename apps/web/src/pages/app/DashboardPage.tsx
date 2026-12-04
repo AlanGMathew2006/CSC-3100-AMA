@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { MenuItem, Recommendation } from "@csc-3100-ama/shared";
+import { nutrientUnavailable, type MenuItem, type Recommendation } from "@csc-3100-ama/shared";
 import { useAuth } from "../../auth";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
@@ -86,6 +86,7 @@ export function DashboardPage({
     { key: "fat_g" as const, label: "Fat", eaten: totals?.fat_g, goal: goalFor(data?.goals?.fat_g), color: "fat" },
     { key: "fiber_g" as const, label: "Fiber", eaten: totals?.fiber_g, goal: goalFor(data?.goals?.fiber_g), color: "fiber" },
   ];
+  const periodLogs = view === "daily" ? data?.recent_logs : data?.week_logs;
   const balance = data?.profile?.dining_dollars_balance ?? 0;
   const dailyTarget = data?.profile?.daily_spending_target ?? null;
   const spentToday = data?.today.spent ?? 0;
@@ -279,7 +280,9 @@ export function DashboardPage({
                 {macro.label}
               </span>
               <strong className="summary-value">
-                {macro.goal == null
+                {nutrientUnavailable(periodLogs, macro.key)
+                  ? "unavailable"
+                  : macro.goal == null
                   ? `${Math.round(macro.eaten ?? 0)}g · no goal`
                   : `${Math.round(macro.eaten ?? 0)} / ${macro.goal}g`}
               </strong>
@@ -397,7 +400,11 @@ export function DashboardPage({
       {selectedNutrient && (
         <NutritionSheet
           nutrient={selectedNutrient}
-          consumed={data?.today[selectedNutrient] ?? 0}
+          consumed={
+            nutrientUnavailable(data?.recent_logs, selectedNutrient)
+              ? null
+              : data?.today[selectedNutrient] ?? 0
+          }
           goal={data?.goals?.[selectedNutrient] ?? null}
           recentLogs={data?.recent_logs ?? []}
           onClose={() => setSelectedNutrient(null)}

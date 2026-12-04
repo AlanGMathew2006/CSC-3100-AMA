@@ -135,3 +135,21 @@ describe("DashboardPage recommendations", () => {
     await waitFor(() => expect(within(fiber).getByText("0g · no goal")).toBeTruthy());
   });
 });
+
+describe("DashboardPage nutrients that no logged meal lists", () => {
+  it("shows fiber as unavailable instead of 0g, on the tile and in the sheet", async () => {
+    mocked.fetchDashboard.mockResolvedValue({
+      ...DASHBOARD,
+      today: { ...DASHBOARD.today, protein_g: 20 },
+      recent_logs: [{ name: "Turkey", protein_g: 20 }],
+    });
+    renderDashboard();
+    const fiber = await screen.findByRole("button", { name: /^Fiber ?unavailable$/ });
+    expect(screen.getByRole("button", { name: /^Protein ?20 \/ 80g$/ })).toBeTruthy();
+    await userEvent.click(fiber);
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText("unavailable")).toBeTruthy();
+    expect(within(sheet).getByText("Fiber is unavailable for the meals you logged today.")).toBeTruthy();
+    expect(within(sheet).queryByText("0g")).toBeNull();
+  });
+});

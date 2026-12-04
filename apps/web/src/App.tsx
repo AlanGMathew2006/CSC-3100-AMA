@@ -52,6 +52,14 @@ function SignedInApp() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
+  // The signed-out screens only have a light design; the saved theme returns after sign-in.
+  useEffect(
+    () => () => {
+      document.documentElement.dataset.theme = "light";
+    },
+    []
+  );
+
   const onToast = useCallback(
     (message: string) => setToastMessage(message),
     []

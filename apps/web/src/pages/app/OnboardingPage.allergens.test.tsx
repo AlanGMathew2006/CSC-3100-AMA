@@ -66,3 +66,15 @@ describe("OnboardingPage allergens and avoided foods", () => {
     expect(onComplete).not.toHaveBeenCalled();
   });
 });
+
+describe("OnboardingPage preferred locations", () => {
+  it("tells apart restaurants that share a campus area", async () => {
+    mocked.fetchLocations.mockResolvedValue([
+      { id: "1", name: "Chick-fil-A (1901 Marketplace)", restaurant: "Chick-fil-A", campus_area: "1901 Marketplace" },
+      { id: "2", name: "Panda Express (1901 Marketplace)", restaurant: "Panda Express", campus_area: "1901 Marketplace" },
+    ]);
+    render(<OnboardingPage onComplete={vi.fn()} />);
+    expect(await screen.findByRole("button", { name: "Chick-fil-A (1901 Marketplace)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Panda Express (1901 Marketplace)" })).toBeTruthy();
+  });
+});
