@@ -66,8 +66,16 @@ inside a Bowl/Plate/Bigger Plate, so they stay without a standalone price.
 
 ## Allergens and dietary tags (`allergens`, `tags`, `allergens_verified`, `allergen_source`)
 
-**120 of 192 items are verified** (was 33): Chick-fil-A 76 of 78, Taco Bell 32 of 36, Subway 12 of 58,
-Panda Express 0 of 20. The other 72 are `allergens_verified=no`. The app shows "Allergen info unavailable"
+**148 of 192 items are verified** (was 120 on 2026-11-13, 33 before that):
+
+| chain | before 2026-12-03 | now |
+|---|---|---|
+| Chick-fil-A | 76 of 78 | 76 of 78 |
+| Taco Bell | 32 of 36 | 32 of 36 |
+| Subway | 12 of 58 | 21 of 58 |
+| Panda Express | 0 of 20 | 19 of 20 |
+
+The other 44 are `allergens_verified=no`. The app shows "Allergen info unavailable"
 for them, and anyone with an allergen, "No seafood", or "Halal-friendly" set won't see them as a match.
 `scripts/menu-import/menu-data.test.ts` checks the real CSV (allowed tokens, a source on every verified
 row, tags only on verified rows, no vegan + milk/egg, no gluten_free + wheat) and the per-chain counts
@@ -78,7 +86,7 @@ To verify an item, fill in `allergens` (pipe-separated from milk|egg|wheat|soy|p
 document you used in `allergen_source`. Only set vegetarian / vegan / gluten_free when the chain says so
 explicitly. Tags can only be set on verified rows (the import rejects them otherwise).
 
-Sources used (2026-11-13):
+Sources used (2026-11-13, plus the Panda Express and Subway sub pages on 2026-12-03):
 
 - **Chick-fil-A**: the Allergens table on https://www.chick-fil-a.com/nutrition-allergens (milk, egg, soy,
   wheat, sesame, tree nuts, peanut, fish; no shellfish column, same as the item pages used before).
@@ -91,6 +99,11 @@ Sources used (2026-11-13):
   (https://media.subway.com/dam/urn:aaid:aem:f20a4541-8c88-496b-940d-4aa8318cae26/original/as/us-nutrition-en.pdf).
   "May contain" (x), refined-oil-only (*) and the cookies' nut cross-contact (**) marks are not counted as
   "contains".
+- **Subway sub builds** (2026-12-03): the default bread, cheese and sauce read on the subway.com item pages,
+  then the union of those rows and the sub's meats in the same October 2026 allergen chart
+  (https://media.subway.com/dam/urn:aaid:aem:359a9f3d-2719-453b-9395-030f54968cbe/original/as/us-allergens-en.pdf).
+- **Panda Express**: the Allergens tab of the "Nutrition & Allergen Information" page on pandaexpress.com,
+  read in a browser on 2026-12-03.
 
 ### Chick-fil-A (2 left)
 
@@ -100,29 +113,58 @@ Sources used (2026-11-13):
 - [ ] Cold Brew Iced Coffee: 130 cal from the campus menu matches no entry in the national table (the
   Cream Cold Brews are 370-530 cal and contain milk).
 
-### Panda Express (20, none verified)
+### Panda Express (1 left)
 
-- [ ] All 20 items. pandaexpress.com (/nutritioninformation, /-/media/... PDF paths) and the ordering API
-  (nomnom-prod-api.pandaexpress.com) answer HTTP 403 with a captcha page to scripts and headless browsers
-  (tried 2026-11-13). Only third-party copies of the PDF turned up in search, and those don't count. Open
-  https://www.pandaexpress.com/nutritioninformation in a normal browser, download the allergen PDF, and fill
-  each row from it.
+Verified 19 of 20 from the Allergens tab (2026-12-03). Decisions:
 
-### Subway (46 left)
+- Panda's sesame column is "sesame (sesame oil)". It is counted as `sesame` because it is Panda's own
+  allergen table.
+- "Super Greens (base/side)" went to Super Greens (as base), "Super Greens (entree)" to Super Greens (as
+  entree), and "Fortune Cookies" to Fortune Cookie.
+- No fish on any item. No vegetarian / vegan / gluten_free tags (that tab doesn't mark them) and no
+  contains_pork tags.
+- Table items with no row in `menu_items.csv`, so not used: Chow Fun, Quinoa Fried Rice, Eggplant Tofu, Black
+  Pepper Chicken, Mushroom Chicken, Honey Sesame Chicken Breast, String Bean Chicken Breast, SweetFire
+  Chicken Breast, Black Pepper Sirloin Steak, Chicken Potsticker, Hot & Sour Soup, Potsticker Sauce, Hot
+  Mustard, Tree Top Apple Crisps.
 
-Verified: the 4 breakfast subs (the nutrition guide says "Values include 6" Artisan Italian, egg and
-American cheese"), the 3 soups and the 5 cookies.
+- [ ] Apple Pie Roll: not in the Allergens tab list.
 
-- [ ] The 27 six-inch and 15 footlong subs and the 4 Fresh Fit items. The nutrition guide says its values
-  are "based on standard recipes" but doesn't list the bread, cheese or sauce each sub uses, so the build
-  can't be taken from the nutrition source. Find each sub's default build on its subway.com menu page (in a
-  browser; subway.com timed out for scripts), then take the union of those ingredients' rows in the
-  allergen chart and write the build in `allergen_source`.
+### Subway (37 left)
+
+Verified: 9 subs from their item page builds (2026-12-03), the 4 breakfast subs (the nutrition guide says
+"Values include 6" Artisan Italian, egg and American cheese"), the 3 soups and the 5 cookies.
+
+| rows | build (chart row names) | allergens | contains_pork |
+|---|---|---|---|
+| Meatball Marinara | Artisan Italian, Provolone + Parmesan, marinara, Meatballs & Marinara | milk, soy, wheat | yes |
+| Meatball Pepperoni (6-inch, footlong) | Italian Herbs and Cheese, Provolone + Parmesan, marinara, Meatballs & Marinara, Pepperoni | milk, soy, wheat | yes |
+| Spicy Italian (6-inch, footlong) | Artisan Italian, Provolone, Mayonnaise, Spicy Italian Meats | milk, egg, wheat | yes |
+| B.M.T. (6-inch, footlong) | Artisan Italian, Provolone, Mayonnaise, Genoa Salami, Pepperoni, Ham (Black Forest) | milk, egg, wheat | yes |
+| Chipotle Philly | Artisan Italian, Pepperjack, Baja Chipotle, Steak, Shaved | milk, egg, soy, wheat | no |
+| Honey Mustard Chicken | Artisan Italian, Monterey & Cheddar blend, Honey Mustard, Rotisserie-Style Chicken | milk, egg, wheat | no |
+
+Decisions:
+
+- Bread: the site's "Italian & Herb" is the chart's "Italian Herbs and Cheese".
+- Marinara has no sauce row of its own; the chart lists it inside "Meatballs & Marinara".
+- "Monterey cheddar" cheese is the chart's "Monterey & Cheddar Cheese Blend, Shredded". The chart's
+  "Monterey Cheddar" row is a regional bread.
+- B.M.T. has no meat row of its own. Its meats (Genoa salami, pepperoni, Black Forest ham) are from
+  subway.com's Italian B.M.T. menu description; none of the three rows lists an allergen.
+- Meatball Marinara is tagged contains_pork although the chart doesn't say what is in the meatballs:
+  subway.com store menu pages say "Our meatballs contain both beef & pork" (e.g.
+  https://www.subway.com/en-us/restaurant/24204-0/customizer/productsummary/12984/category/sandwiches).
+  Without the tag, "Halal-friendly" would show it.
+- Honey Mustard Chicken is the rotisserie-style chicken sub; no pork in the build. Chipotle Philly: none.
+
+- [ ] The remaining 21 six-inch subs, 12 footlongs and 4 Fresh Fit items. The nutrition guide doesn't list
+  the bread, cheese or sauce each one uses, so find each default build on its subway.com item page, then take
+  the union of those rows in the allergen chart and write the build in `allergen_source`.
 - When verifying them, also set `contains_pork` (from the item name or the chart): B.L.T. (bacon), Chicken &
-  Bacon Ranch (bacon), Black Forest Ham and its footlong (ham), Meatball Pepperoni and its footlong
-  (pepperoni), Turkey & Ham (ham), Ham & Salami, Spicy Pepperoni, Ham & Turkey Stacker (ham), Spicy Italian
-  and its footlong ("Spicy Italian Meats (pepperoni, salami)" in the chart). B.M.T., Cold Cut Combo,
-  5 Meat Italian, Pizza Sub, All American Club, Subway Club and the Hot Honey subs need their meats checked.
+  Bacon Ranch (bacon), Black Forest Ham and its footlong (ham), Turkey & Ham (ham), Ham & Salami, Spicy
+  Pepperoni, Ham & Turkey Stacker (ham). Cold Cut Combo, 5 Meat Italian, Pizza Sub, All American Club, Subway
+  Club and the Hot Honey subs need their meats checked.
 
 ### Taco Bell (4 left)
 
