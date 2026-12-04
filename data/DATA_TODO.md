@@ -7,6 +7,13 @@ from `packages/express-backend` (re-running is safe, it upserts), then tick the 
 Dining hours: done (`data/dining_hours.json`, regular-week hours collected 2026-10-30).
 Re-check them at the start of each quarter and before breaks.
 
+## Checks that were failing on main (fixed 2026-12-03)
+
+- `SignupPage.test.tsx` (2 tests, also failing in CI): the Password label's text includes the helper line,
+  so the exact `getByLabelText("Password")` found nothing. The test now matches the input by `/^Password/`.
+- Backend typecheck: `services/system.test.ts` read `response.json()` as `unknown`; the two bodies are now
+  typed. Both are test-only changes.
+
 ## Prices, serving windows and combo contents: `data/manual_fill_in.csv`
 
 Everything below needs the Grubhub campus app (login required) or the store itself, so it is collected

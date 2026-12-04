@@ -73,7 +73,9 @@ test("system: menu request combines API routing, menu service, and data access",
       headers: { Authorization: "Bearer valid-test-token" },
     });
     assert.equal(response.status, 200);
-    const body = await response.json();
+    const body = (await response.json()) as {
+      items: { id: string; offerings: { price: number }[] }[];
+    };
     assert.equal(body.items[0]?.id, "pasta");
     assert.equal(body.items[0]?.offerings[0]?.price, 8);
   });
@@ -113,7 +115,7 @@ test("system: meal-log request validates, creates through the service, and persi
       }),
     });
     assert.equal(response.status, 201);
-    const body = await response.json();
+    const body = (await response.json()) as { id: string; name: string };
     assert.equal(body.id, "log-1");
     assert.equal(body.name, "Test pasta");
     assert.equal(inserted?.user_id, "test-user");
