@@ -777,7 +777,7 @@ test("the real data files import without problems", () => {
   assert.equal(plan.meals.length, 192);
   assert.equal(
     plan.meals.filter((meal) => meal.allergens_verified).length,
-    120
+    148
   );
   // Sauces and the Panda fortune cookie: free with a meal, never priced on their own.
   assert.equal(plan.meals.filter((meal) => meal.free_with_meal).length, 12);

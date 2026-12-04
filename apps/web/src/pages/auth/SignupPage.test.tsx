@@ -45,7 +45,7 @@ describe("sign-up user journey", () => {
       "student@calpoly..edu"
     );
     await user.type(
-      screen.getByLabelText("Password"),
+      screen.getByLabelText(/^Password/, { selector: "input" }),
       "correct horse"
     );
     await user.type(
@@ -72,7 +72,7 @@ describe("sign-up user journey", () => {
       "Sam@Example.com"
     );
     await user.type(
-      screen.getByLabelText("Password"),
+      screen.getByLabelText(/^Password/, { selector: "input" }),
       "correct horse"
     );
     await user.type(

@@ -86,6 +86,6 @@ test("menu_items.csv: allergen counts per chain match DATA_TODO", () => {
   // Update these together with the verified count in data/DATA_TODO.md.
   assert.equal(verified("Chick-fil-A"), 76);
   assert.equal(verified("Taco Bell"), 32);
-  assert.equal(verified("Subway"), 12);
-  assert.equal(verified("Panda Express"), 0);
+  assert.equal(verified("Subway"), 21);
+  assert.equal(verified("Panda Express"), 19);
 });
