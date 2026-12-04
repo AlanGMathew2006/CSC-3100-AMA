@@ -230,3 +230,15 @@ describe("App when signed out", () => {
     expect(screen.getByRole("heading", { name: "Welcome back" })).toBeTruthy();
   });
 });
+
+describe("App theme after signing out", () => {
+  it("returns the signed-out screens to the light theme", () => {
+    setAuth(signedIn);
+    const { rerender } = render(<App />);
+    // What the dashboard does with a saved dark preference.
+    document.documentElement.dataset.theme = "dark";
+    setAuth();
+    rerender(<App />);
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+});

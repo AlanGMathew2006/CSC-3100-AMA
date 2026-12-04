@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
-import { HALAL_FRIENDLY_NOTE } from "@csc-3100-ama/shared";
+import { HALAL_FRIENDLY_NOTE, changedMoney, moneyFields } from "@csc-3100-ama/shared";
 import { useAuth } from "../../auth";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
 import { BrandHeader } from "../../components/BrandHeader";
 import { errorMessage } from "../../lib/errors";
-import { fetchPreferences, updatePreferences, updateProfile } from "../../lib/api";
+import { fetchPreferences, fetchProfile, updatePreferences, updateProfile } from "../../lib/api";
 import type { Profile, UserPreferences } from "../../types/dashboard";
 
 const PRIORITIES = ["High protein", "Lower calorie", "Balanced", "Budget-friendly"];
@@ -32,8 +32,9 @@ export function ProfilePage({
 }) {
   const { user, signOut } = useAuth();
   const [preferences, setPreferences] = useState(EMPTY_PREFERENCES);
-  const [balance, setBalance] = useState(String(profile.dining_dollars_balance));
-  const [target, setTarget] = useState(String(profile.daily_spending_target ?? ""));
+  const [loadedMoney, setLoadedMoney] = useState(() => moneyFields(profile));
+  const [balance, setBalance] = useState(loadedMoney.balance);
+  const [target, setTarget] = useState(loadedMoney.target);
   const [loading, setLoading] = useState(true);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -43,11 +44,17 @@ export function ProfilePage({
 
   useEffect(() => {
     let active = true;
-    void fetchPreferences()
-      .then((savedPreferences) => {
-        if (active) {
-          setPreferences({ ...EMPTY_PREFERENCES, ...savedPreferences });
-          setPreferencesLoaded(true);
+    // `profile` was read at sign-in; meals logged since then have changed the balance.
+    void Promise.all([fetchPreferences(), fetchProfile()])
+      .then(([savedPreferences, current]) => {
+        if (!active) return;
+        setPreferences({ ...EMPTY_PREFERENCES, ...savedPreferences });
+        setPreferencesLoaded(true);
+        if (current) {
+          const money = moneyFields(current);
+          setLoadedMoney(money);
+          setBalance(money.balance);
+          setTarget(money.target);
         }
       })
       .catch((err: unknown) => {
@@ -90,15 +97,14 @@ export function ProfilePage({
       return;
     }
 
+    const money = changedMoney(loadedMoney, { balance, target });
     setSaving(true);
     try {
       await Promise.all([
-        updateProfile({
-          dining_dollars_balance: balanceValue,
-          daily_spending_target: targetValue,
-        }),
+        Object.keys(money).length > 0 ? updateProfile(money) : null,
         updatePreferences(preferences),
       ]);
+      setLoadedMoney({ balance, target });
       setNotice("Preferences saved.");
       onProfileChanged();
     } catch (err) {
@@ -244,7 +250,8 @@ export function ProfilePage({
             </p>
             {error && <p className="field-helper error" role="alert">{error}</p>}
             {notice && <p className="field-helper success" role="status">{notice}</p>}
-            <button className="primary-button" type="submit" disabled={saving}>
+            {/* Without the saved preferences, saving would replace them (allergens included) with blanks. */}
+            <button className="primary-button" type="submit" disabled={saving || !preferencesLoaded}>
               {saving ? "Saving…" : "Save preferences"}
             </button>
             {logoutError && <p className="field-helper error" role="alert">{logoutError}</p>}

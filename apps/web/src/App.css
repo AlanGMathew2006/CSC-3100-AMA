@@ -2962,6 +2962,11 @@ html[data-theme="dark"] .meal-card-meta img {
   filter: brightness(0) invert(0.72);
 }
 
+/* The back button image has its own circle, so brightness(0) would hide the chevron in it. */
+html[data-theme="dark"] .back-button img {
+  filter: grayscale(1) invert(0.9);
+}
+
 html[data-theme="dark"] .theme-option--active img {
   filter: brightness(0) invert(1);
 }

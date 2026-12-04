@@ -79,3 +79,20 @@ describe("MealDetailPage", () => {
     expect((screen.getByRole("button", { name: "Add to Today" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe("MealDetailPage lower-cost alternative", () => {
+  const none = "No lower-cost alternative is available right now.";
+
+  it("offers none for an item with no price, since nothing is known to cost less", async () => {
+    renderMeal(sauce);
+    await waitFor(() => expect(mocked.fetchMenu).toHaveBeenCalled());
+    expect(await screen.findByText(none)).toBeTruthy();
+    expect(screen.queryByText(/lower-cost option/)).toBeNull();
+  });
+
+  it("doesn't offer an unpriced item under the cheapest priced one", async () => {
+    renderMeal(tea);
+    expect(await screen.findByText(none)).toBeTruthy();
+    expect(screen.queryByText(/lower-cost option/)).toBeNull();
+  });
+});
