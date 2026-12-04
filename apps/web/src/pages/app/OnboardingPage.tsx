@@ -170,9 +170,8 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
             ) : (
               <div className="choice-list">
                 {locations.map((location) => {
-                  const label = location.campus_area ?? location.restaurant ?? location.name;
                   return choice(
-                    label,
+                    location.name,
                     preferredLocations.includes(location.id),
                     () => setPreferredLocations((current) => toggleValue(location.id, current)),
                   );

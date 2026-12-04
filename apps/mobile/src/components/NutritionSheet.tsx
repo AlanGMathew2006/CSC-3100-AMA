@@ -31,7 +31,7 @@ export function NutritionSheet({
   onClose,
 }: {
   nutrient: NutrientKey;
-  consumed: number;
+  consumed: number | null; // null: none of today's meals has this value
   goal: number | null;
   recentLogs: MealLogInput[];
   onClose: () => void;
@@ -39,8 +39,8 @@ export function NutritionSheet({
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const label = LABELS[nutrient];
-  const remaining = goal == null ? null : Math.max(goal - consumed, 0);
-  const percent = goal ? Math.min((consumed / goal) * 100, 100) : 0;
+  const remaining = goal == null || consumed == null ? null : Math.max(goal - consumed, 0);
+  const percent = goal ? Math.min(((consumed ?? 0) / goal) * 100, 100) : 0;
   const sources = recentLogs
     .map((log) => ({ name: log.name, amount: log[nutrient] ?? 0 }))
     .filter((source) => source.amount > 0)
@@ -70,13 +70,19 @@ export function NutritionSheet({
             </View>
             <View style={styles.totalRow}>
               <View style={styles.totalCol}>
-                <Text style={styles.consumed}>{Math.round(consumed)}g</Text>
+                <Text style={styles.consumed}>
+                  {consumed == null ? "unavailable" : `${Math.round(consumed)}g`}
+                </Text>
                 <Text style={styles.caption}>consumed today</Text>
               </View>
               <View style={[styles.totalCol, styles.goalCol]}>
                 <Text style={styles.goal}>{goal == null ? "No goal" : `${Math.round(goal)}g goal`}</Text>
                 <Text style={styles.caption}>
-                  {remaining == null ? "Set a goal in Profile" : `${Math.round(remaining)}g remaining`}
+                  {goal == null
+                    ? "Set a goal in Profile"
+                    : remaining == null
+                      ? "Remaining unavailable"
+                      : `${Math.round(remaining)}g remaining`}
                 </Text>
               </View>
             </View>
@@ -86,7 +92,9 @@ export function NutritionSheet({
             <Text style={styles.percent}>
               {goal == null
                 ? "Track progress toward your daily goal"
-                : `${Math.round(percent)}% of daily goal reached`}
+                : consumed == null
+                  ? "Progress unavailable"
+                  : `${Math.round(percent)}% of daily goal reached`}
             </Text>
             <Text style={styles.sourcesTitle}>Top sources today</Text>
             {sources.length ? (
@@ -104,7 +112,9 @@ export function NutritionSheet({
             ) : (
               <View style={styles.empty}>
                 <Text style={styles.emptyText}>
-                  Log a meal to see your top {label.toLowerCase()} sources.
+                  {consumed == null
+                    ? `${label} is unavailable for the meals you logged today.`
+                    : `Log a meal to see your top ${label.toLowerCase()} sources.`}
                 </Text>
               </View>
             )}

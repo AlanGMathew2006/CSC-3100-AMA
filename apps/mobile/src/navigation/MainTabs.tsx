@@ -159,6 +159,17 @@ function SavedStack() {
   );
 }
 
+function ProfileRoute({
+  navigation,
+  ...props
+}: {
+  navigation: Parameters<typeof useRefreshOnFocus>[0];
+  profile: Profile;
+  onProfileChanged: () => void;
+}) {
+  return <ProfileScreen {...props} refreshKey={useRefreshOnFocus(navigation)} />;
+}
+
 // The four tabs (Home, Explore, Saved, Profile) with the Home stack inside the first one.
 export function MainTabs({
   profile,
@@ -182,7 +193,9 @@ export function MainTabs({
           <Tab.Screen name="Explore" component={ExploreStack} />
           <Tab.Screen name="Saved" component={SavedStack} />
           <Tab.Screen name="Profile">
-            {() => <ProfileScreen profile={profile} onProfileChanged={onProfileChanged} />}
+            {({ navigation }) => (
+              <ProfileRoute navigation={navigation} profile={profile} onProfileChanged={onProfileChanged} />
+            )}
           </Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
