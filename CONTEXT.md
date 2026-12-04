@@ -84,39 +84,54 @@ Confirmed decisions:
   responsive and mobile-first.
 - Supabase is the planned backend for Auth, PostgreSQL data, and
   Row Level Security (RLS).
-- Web tests: `npm test` runs Vitest with jsdom (unit tests in
-  src/lib, page tests next to each page with the API layer mocked
+- Web tests: `npm test` runs Vitest with jsdom (page tests next to each page with the API layer mocked
   via `vi.mock("../../lib/api")`, mock data in src/test/fixtures.ts).
   `npm run test:e2e` (apps/web) is a Playwright smoke test that runs
   the dev server with a fake session and a stubbed API (e2e/stubs.ts);
   it is not part of `npm test`. First run: `npx playwright install
   chromium`.
 - UI conventions: unknown values say "unavailable" (never 0 or
-  "—"), calories and grams are whole numbers (lib/format.ts), and a
-  missing price says "Free with a meal", "Combo only" or "Price
-  unavailable" (priceText in lib/mealLog.ts).
+  "—"), calories and grams are whole numbers (formatAmount in
+  packages/shared/src/format.ts), and a missing price says "Free with
+  a meal", "Combo only" or "Price unavailable" (priceText in
+  packages/shared/src/mealLog.ts). Both apps use these shared helpers.
 
 # Native-mobile direction
 
 The native iOS client is a separate Expo/React Native app at
-apps/mobile (phase 1: setup, auth, API client and a smoke screen).
+apps/mobile. It has the same screens as the web app: Welcome, Log
+in (with Forgot password), Sign up, onboarding, Home, recommended
+meal, Explore (filters, combos), meal and combo details, Saved and
+Profile. Google sign-in and links that open the app are not done.
 Do not replace or silently convert the Vite web app. The two
-clients share TypeScript types, API contracts, the password
-rules (packages/shared) and the same Supabase backend, but React
-web UI components and CSS must be rewritten with React Native
-components and styles.
+clients share TypeScript types, API contracts, formatting, the
+"unavailable" rules, Macro Match and Explore/Saved logic, form rules
+and the password rules (packages/shared) and the same Supabase
+backend, but React web UI components and CSS are rewritten with React
+Native components and styles (colors, radii and spacing copied from
+apps/web/src/App.css into apps/mobile/src/theme/tokens.ts). Pure logic
+goes in packages/shared, not in either app.
 
-- Expo pins its own React (19) and React Native; the web app stays
-  on React 18. npm keeps the two copies apart (each app has its own
-  node_modules/react), so do not add `overrides` for react at the
-  root and run `npm ls react` after adding mobile dependencies.
-  Install mobile packages with `npx expo install` from apps/mobile.
+- Auth: Supabase email/password in both apps; the mobile session is
+  stored on the device. The mobile API client
+  (apps/mobile/src/lib/apiClient.ts) mirrors apps/web/src/lib/api.ts:
+  Bearer token, one refresh-and-retry on a 401, sign out on a second
+  one. "Forgot password?" sends the same reset email as the web; its
+  link opens the web reset page (EXPO_PUBLIC_WEB_URL).
+- The web app uses React 18, the mobile app React 19.3. Keep them
+  apart: react, react-native and react-test-renderer are exact
+  versions in apps/mobile/package.json, apps/mobile/metro.config.js
+  pins them, and `npm run check:mobile-deps` fails on a second copy
+  (see apps/mobile/README.md). Install mobile packages with
+  `npx expo install` from apps/mobile and run `npx expo-doctor`.
 - Mobile checks are separate from the web ones: `npm run
-  typecheck:mobile`, `lint:mobile`, `test:mobile` at the root.
-  The root `npm test` and `npm run lint` do not run them.
+  typecheck:mobile`, `lint:mobile`, `test:mobile` at the root. The root
+  `npm test` and `npm run lint` do not run them. Mobile screen tests
+  mock the API layer (apps/mobile/src/lib/api).
 - Config comes from apps/mobile/.env (EXPO_PUBLIC_API_URL,
-  EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY). On a
-  phone the API URL must be the computer's LAN IP, not localhost.
+  EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  EXPO_PUBLIC_WEB_URL). On a phone the API and web URLs must be the
+  computer's LAN IP, not localhost.
 
 # Product and UI requirements
 

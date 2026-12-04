@@ -14,6 +14,51 @@ packages/
   shared/             # shared TypeScript types/utilities
 ```
 
+## Run it locally
+
+Short version (details in the sections below). You need Node 22,
+a Supabase project and, for the phone, Expo Go from the App Store.
+
+1. **Install**: `npm install` from the repository root, then build the
+   shared package once: `npm run build --workspace=packages/shared`.
+2. **Configure**: copy `packages/express-backend/.env.example` to
+   `packages/express-backend/.env`, `apps/web/.env.example` to
+   `apps/web/.env.local` and `apps/mobile/.env.example` to
+   `apps/mobile/.env`; fill in your Supabase values.
+3. **API and web**: `npm run dev` from the root starts the API on
+   `http://localhost:8000` and the web app on `http://localhost:5173`.
+4. **iPhone app**: in `apps/mobile/.env` set `EXPO_PUBLIC_API_URL` and
+   `EXPO_PUBLIC_WEB_URL` to this computer's LAN IP (for example
+   `http://192.168.1.20:8000` and `http://192.168.1.20:5173`; find it
+   with `ipconfig getifaddr en0`). With the API running, run
+   `npx expo login` once if Expo asks you to, then `npx expo start`
+   from `apps/mobile` and scan the QR code with the iPhone camera.
+   The phone and the computer must be on the same Wi-Fi network.
+
+## Run the checks
+
+From the repository root:
+
+```
+npm run build && npm run lint && npm test
+npm run typecheck --workspace=packages/express-backend
+npm run typecheck:mobile && npm run lint:mobile && npm run test:mobile
+npm run check:mobile-deps
+```
+
+In `apps/mobile` also run `npx expo-doctor` and
+`npx expo export --platform ios`. `npm run test:system` runs the API
+system tests. The same checks run on every pull request (GitHub
+Actions). More in [TESTING.md](./TESTING.md).
+
+## More documentation
+
+- [SRD.md](./SRD.md): requirements, architecture, traceability and AI usage
+- [TESTING.md](./TESTING.md): test tools, levels and how to run them
+- [data/DATA_TODO.md](./data/DATA_TODO.md): menu data that still needs a human
+- [CONTEXT.md](./CONTEXT.md): product rules and conventions
+- [apps/mobile/README.md](./apps/mobile/README.md): React versions in the monorepo
+
 ## Getting started
 
 ```powershell
@@ -116,8 +161,9 @@ are not supported yet.
 4. Start the API from the repository root:
    `npm run dev --workspace=packages/express-backend`.
 5. Build the shared package once (`npm run build --workspace=packages/shared`),
-   then start Expo with `npm run start --workspace=apps/mobile` (or
-   `npm run mobile`).
+   then start Expo with `npx expo start` from `apps/mobile` (or
+   `npm run mobile` from the root). Run `npx expo login` first if Expo
+   asks you to sign in.
 6. Scan the QR code with the iPhone camera and open it in Expo Go. The
    phone and the computer must be on the same Wi-Fi network.
 
@@ -128,10 +174,10 @@ macOS). This is needed until the backend is deployed (#23). If the
 phone can't reach the API, check that the firewall allows incoming
 connections on port 8000. Restart Expo after changing `.env`.
 
-Checks: `npm run typecheck:mobile`, `npm run lint:mobile` and
-`npm run test:mobile` from the repository root (the root `npm test`
-and `npm run lint` only cover the web app, the API and the shared
-package). `npx expo export --platform ios` in `apps/mobile` checks
+Checks: `npm run typecheck:mobile`, `npm run lint:mobile`,
+`npm run test:mobile` and `npm run check:mobile-deps` from the
+repository root (the root `npm test` and `npm run lint` only cover the
+web app, the API and the shared package). `npx expo export --platform ios` in `apps/mobile` checks
 that the app bundles. Email confirmation links and Google sign-in are
 not supported on mobile yet (deep links are planned for phase 4).
 
