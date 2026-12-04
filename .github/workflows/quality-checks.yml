@@ -68,6 +68,9 @@ jobs:
       - name: Build shared package
         run: npm run build --workspace=packages/shared
 
+      - name: Check that the app uses its own React
+        run: npm run check:deps --workspace=apps/mobile
+
       - name: Typecheck
         run: npm run typecheck --workspace=apps/mobile
 

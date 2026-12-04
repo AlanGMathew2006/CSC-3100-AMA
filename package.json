@@ -16,6 +16,7 @@
     "apply:fill-in": "npm run apply:fill-in --workspace=packages/express-backend --",
     "mobile": "npm run start --workspace=apps/mobile",
     "typecheck:mobile": "npm run build --workspace=packages/shared && npm run typecheck --workspace=apps/mobile",
+    "check:mobile-deps": "npm run check:deps --workspace=apps/mobile",
     "lint:mobile": "npm run lint --workspace=apps/mobile",
     "test:mobile": "npm run build --workspace=packages/shared && npm run test --workspace=apps/mobile"
   },

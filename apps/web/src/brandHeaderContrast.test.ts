@@ -15,10 +15,16 @@ function value(block: string, property: string) {
   return match?.[1].trim() ?? "";
 }
 
-function hex(color: string) {
+// App.css has several dark-theme blocks; the last one that sets the variable wins.
+function darkVariable(name: string) {
+  const blocks = css.matchAll(/html\[data-theme="dark"\] \{([^}]*)\}/g);
+  return [...blocks].map((block) => value(block[1], name)).filter(Boolean).at(-1) ?? "";
+}
+
+function hex(color: string): string {
   const variable = /^var\((--[\w-]+)\)$/.exec(color);
   if (variable) {
-    return hex(value(rule('html[data-theme="dark"]'), variable[1]));
+    return hex(darkVariable(variable[1]));
   }
   return color;
 }
