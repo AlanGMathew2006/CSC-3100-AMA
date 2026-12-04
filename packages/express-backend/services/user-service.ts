@@ -18,18 +18,18 @@ function pick<T extends object>(obj: T): Partial<T> {
 }
 
 export interface ProfileInput {
-  display_name?: string;
+  display_name?: string | null;
   dining_dollars_balance?: number;
-  daily_spending_target?: number;
+  daily_spending_target?: number | null;
   onboarding_completed?: boolean;
 }
 
 export interface GoalsInput {
-  calories?: number;
-  protein_g?: number;
-  carbs_g?: number;
-  fat_g?: number;
-  fiber_g?: number;
+  calories?: number | null;
+  protein_g?: number | null;
+  carbs_g?: number | null;
+  fat_g?: number | null;
+  fiber_g?: number | null;
 }
 
 export interface PreferencesInput {
@@ -225,14 +225,21 @@ export async function createMealLog(
   );
 }
 
+// False when the user has no log with that id.
 export async function deleteMealLog(
   db: SupabaseClient,
   userId: string,
   logId: string,
 ) {
-  unwrap<unknown>(
-    await db.from("meal_logs").delete().eq("user_id", userId).eq("id", logId),
+  const deleted = unwrap<Row[]>(
+    await db
+      .from("meal_logs")
+      .delete()
+      .eq("user_id", userId)
+      .eq("id", logId)
+      .select("id"),
   );
+  return deleted.length > 0;
 }
 
 export interface Totals {
