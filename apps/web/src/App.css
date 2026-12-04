@@ -2702,7 +2702,7 @@ html[data-theme="dark"] .page-shell--dashboard::before {
 
 html[data-theme="dark"] .page-shell--dashboard > .brand-header {
   background-color: var(--dark-bg);
-  color: #154734;
+  color: var(--dark-text);
 }
 
 html[data-theme="dark"] .page-shell--dashboard > .brand-header .brand-accent {
