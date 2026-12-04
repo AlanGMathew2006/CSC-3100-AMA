@@ -80,3 +80,15 @@ describe("MenuPage quick add", () => {
     expect(props.onSelectCombo).toHaveBeenCalledWith(deluxeMeal);
   });
 });
+
+describe("MenuPage location filter", () => {
+  it("tells apart restaurants that share a campus area", async () => {
+    renderMenu();
+    await card(sandwich.name);
+    await userEvent.click(screen.getByRole("button", { name: "Location" }));
+    const names = within(screen.getByRole("combobox")).getAllByRole("option").map((o) => o.textContent);
+    expect(names).toContain("Chick-fil-A (1901 Marketplace)");
+    expect(names).toContain("Panda Express (1901 Marketplace)");
+    expect(new Set(names).size).toBe(names.length);
+  });
+});

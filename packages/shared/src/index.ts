@@ -8,6 +8,8 @@ export * from "./hours.js";
 export * from "./macro-match.js";
 export * from "./recommendations.js";
 export * from "./validation.js";
+export * from "./nutrients.js";
+export * from "./profile-money.js";
 
 // What part of a meal an item is (meals.meal_role, from data/meal_roles.json).
 export const MEAL_ROLES = ["main", "side", "drink", "dessert", "sauce"] as const;

@@ -54,11 +54,11 @@ export function MealDetailPage({
   const picture = item.name.toLowerCase().includes("chicken rice bowl")
     ? "/assets/figma/chicken-rice-bowl.jpg"
     : null;
+  // Only a known, lower price counts: unpriced and free items can't be called "lower-cost".
   const alternatives = (menu?.items ?? [])
-    .filter((candidate) => candidate.id !== item.id)
     .filter((candidate) => {
       const candidatePrice = mealPrice(candidate);
-      return price == null || candidatePrice == null || candidatePrice < price;
+      return candidate.id !== item.id && price != null && candidatePrice != null && candidatePrice < price;
     })
     .sort((a, b) => (mealPrice(a) ?? Infinity) - (mealPrice(b) ?? Infinity));
   const alternative =

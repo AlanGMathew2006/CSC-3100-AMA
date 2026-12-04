@@ -209,11 +209,10 @@ export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
           ) : (
             <ChoiceList>
               {locationList.map((location) => {
-                const label = location.campus_area ?? location.restaurant ?? location.name;
                 return (
                   <ChoiceChip
                     key={location.id}
-                    label={label}
+                    label={location.name}
                     selected={preferredLocations.includes(location.id)}
                     onPress={() => setPreferredLocations((current) => toggleValue(location.id, current))}
                   />

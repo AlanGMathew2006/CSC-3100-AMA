@@ -12,6 +12,7 @@ import {
   macroScoreText,
   maxDailyCalories,
   money,
+  nutrientUnavailable,
   nutritionHeading,
   nutritionRingSegments,
   nutritionView,
@@ -304,7 +305,11 @@ export function DashboardPage({
       {selectedNutrient && (
         <NutritionSheet
           nutrient={selectedNutrient}
-          consumed={data?.today[selectedNutrient] ?? 0}
+          consumed={
+            nutrientUnavailable(data?.recent_logs, selectedNutrient)
+              ? null
+              : data?.today[selectedNutrient] ?? 0
+          }
           goal={data?.goals?.[selectedNutrient] ?? null}
           recentLogs={data?.recent_logs ?? []}
           onClose={() => setSelectedNutrient(null)}

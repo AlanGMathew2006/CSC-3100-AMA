@@ -2717,7 +2717,7 @@ html[data-theme="dark"] .page-shell--dashboard::before {
 
 html[data-theme="dark"] .page-shell--dashboard > .brand-header {
   background-color: var(--dark-bg);
-  color: #154734;
+  color: var(--dark-text);
 }
 
 html[data-theme="dark"] .page-shell--dashboard > .brand-header .brand-accent {
@@ -2971,6 +2971,11 @@ html[data-theme="dark"] .back-button img,
 html[data-theme="dark"] .detail-bookmark--hero img,
 html[data-theme="dark"] .meal-card-meta img {
   filter: brightness(0) invert(0.72);
+}
+
+/* The back button image has its own circle, so brightness(0) would hide the chevron in it. */
+html[data-theme="dark"] .back-button img {
+  filter: grayscale(1) invert(0.9);
 }
 
 html[data-theme="dark"] .theme-option--active img {

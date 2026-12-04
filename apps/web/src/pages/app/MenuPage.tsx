@@ -49,7 +49,7 @@ export function MenuPage({
     const byId = new Map<string, string>();
     for (const item of menu?.items ?? []) {
       for (const offering of [...item.offerings, ...(item.restaurant_locations ?? [])]) {
-        byId.set(offering.location_id, offering.campus_area ?? offering.location_name);
+        byId.set(offering.location_id, offering.location_name);
       }
     }
     return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
