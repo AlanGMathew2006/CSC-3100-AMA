@@ -39,7 +39,7 @@ describe("OnboardingScreen", () => {
       screen.getByText("Enter your budget and preferences to personalize your recommendations."),
     ).toBeTruthy();
     expect(screen.getByText("Enter your plan metrics")).toBeTruthy();
-    expect(await screen.findByText("1901 Marketplace")).toBeTruthy();
+    expect(await screen.findByText("Chick-fil-A (1901 Marketplace)")).toBeTruthy();
     // Falls back to the location name when there is no campus area or restaurant.
     expect(screen.getByText("Campus Market")).toBeTruthy();
     expect(screen.getByText("Allergens")).toBeTruthy();
@@ -74,7 +74,7 @@ describe("OnboardingScreen", () => {
     await fillMoney();
     await fireEvent.press(await screen.findByRole("button", { name: "High protein" }));
     await fireEvent.press(screen.getByRole("button", { name: "Vegetarian" }));
-    await fireEvent.press(screen.getByRole("button", { name: "1901 Marketplace" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Chick-fil-A (1901 Marketplace)" }));
     await submit();
 
     await waitFor(() => expect(onComplete).toHaveBeenCalled());
@@ -140,6 +140,6 @@ describe("OnboardingScreen", () => {
     await render(<OnboardingScreen onComplete={jest.fn()} />);
     expect(await screen.findByText(/Can't reach the PolyProvision server/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Retry" }));
-    expect(await screen.findByText("1901 Marketplace")).toBeTruthy();
+    expect(await screen.findByText("Chick-fil-A (1901 Marketplace)")).toBeTruthy();
   });
 });

@@ -79,7 +79,7 @@ describe("exploreItems", () => {
 
 describe("locations and hours", () => {
   it("lists locations by campus area and statuses by name", () => {
-    assert.deepEqual(exploreLocations(MENU), [["loc-a", "Library"]]);
+    assert.deepEqual(exploreLocations(MENU), [["loc-a", "Subway (Library)"]]);
     assert.deepEqual(locationStatuses(MENU), [{ name: "Subway (Library)", status: "open" }]);
   });
   it("explains unknown hours", () => {
@@ -127,6 +127,12 @@ describe("meal helpers", () => {
     assert.equal(lowerCostAlternative(MENU[0], [...MENU, parfait])?.id, "Greek Yogurt Parfait");
     assert.equal(lowerCostAlternative(MENU[0], MENU)?.id, "Veggie Delite");
     assert.equal(lowerCostAlternative(MENU[1], [MENU[1]]), undefined);
+  });
+  it("only calls a meal lower-cost when both prices are known", () => {
+    const unpriced = item("Unpriced", {}, null);
+    assert.equal(lowerCostAlternative(unpriced, MENU), undefined);
+    const cheapest = item("Cookie", {}, 0.5);
+    assert.equal(lowerCostAlternative(cheapest, [cheapest, unpriced, ...MENU]), undefined);
   });
   it("uses the menu item for a saved meal, or a bare one when it left the menu", () => {
     const saved = [

@@ -7,7 +7,12 @@ import { ThemeProvider, useTheme } from "../theme";
 import { ProfileScreen } from "./ProfileScreen";
 
 jest.mock("../lib/api", () => ({
-  api: { fetchPreferences: jest.fn(), updatePreferences: jest.fn(), updateProfile: jest.fn() },
+  api: {
+    fetchPreferences: jest.fn(),
+    fetchProfile: jest.fn(),
+    updatePreferences: jest.fn(),
+    updateProfile: jest.fn(),
+  },
 }));
 const mockSignOut = jest.fn();
 jest.mock("../auth/AuthProvider", () => ({
@@ -42,6 +47,7 @@ beforeEach(() => {
     allergens: ["milk"],
     budget_alerts_enabled: true,
   });
+  mocked.fetchProfile.mockReset().mockResolvedValue(PROFILE);
   mocked.updatePreferences.mockReset().mockResolvedValue(PREFERENCES);
   mocked.updateProfile.mockReset().mockResolvedValue(PROFILE);
 });
@@ -127,6 +133,20 @@ describe("ProfileScreen", () => {
     await renderProfile();
     expect(await screen.findByText("Can't reach the PolyProvision server. Try again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save preferences" })).toBeTruthy();
+    // Saving now would replace the stored preferences, allergens included, with blanks.
+    await save();
+    expect(mocked.updatePreferences).not.toHaveBeenCalled();
+  });
+
+  it("shows the current balance and doesn't write it back when only preferences change", async () => {
+    // Meals were logged after sign-in, so the server's balance is lower than the `profile` prop.
+    mocked.fetchProfile.mockResolvedValue({ ...PROFILE, dining_dollars_balance: 389 });
+    await renderProfile();
+    expect(await screen.findByDisplayValue("389")).toBeTruthy();
+    await fireEvent.press(await screen.findByRole("button", { name: "Dark" }));
+    await save();
+    expect(await screen.findByText("Preferences saved.")).toBeTruthy();
+    expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
 
   it("switches the theme right away and saves it", async () => {

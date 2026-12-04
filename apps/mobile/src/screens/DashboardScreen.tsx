@@ -9,6 +9,7 @@ import {
   money,
   nutritionHeading,
   nutritionRingSegments,
+  nutrientUnavailable,
   nutritionView,
   ringLegendText,
   recommendationEntries,
@@ -320,7 +321,11 @@ export function DashboardScreen({
       {selectedNutrient && (
         <NutritionSheet
           nutrient={selectedNutrient}
-          consumed={data?.today[selectedNutrient] ?? 0}
+          consumed={
+            nutrientUnavailable(data?.recent_logs, selectedNutrient)
+              ? null
+              : data?.today[selectedNutrient] ?? 0
+          }
           goal={data?.goals?.[selectedNutrient] ?? null}
           recentLogs={data?.recent_logs ?? []}
           onClose={() => setSelectedNutrient(null)}

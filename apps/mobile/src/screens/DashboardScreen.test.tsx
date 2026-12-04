@@ -37,7 +37,7 @@ const dashboard = {
   today: { calories: 1200.4, protein_g: 60, carbs_g: 100, fat_g: 30, fiber_g: 0, spent: 16 },
   week: { calories: 9000, protein_g: 400, carbs_g: 700, fat_g: 250, fiber_g: 20, spent: 90 },
   goals: { calories: 2000, protein_g: 100, carbs_g: 250, fat_g: 70, fiber_g: null },
-  recent_logs: [{ name: "Chicken Bowl", protein_g: 40 }],
+  recent_logs: [{ name: "Chicken Bowl", protein_g: 40, carbs_g: 50, fat_g: 10, fiber_g: 0 }],
 };
 
 async function renderDashboard() {
@@ -207,6 +207,17 @@ describe("DashboardScreen nutrition and Dining Dollars", () => {
     expect(screen.getByText("40g protein")).toBeTruthy();
     expect(screen.getByText("40g remaining")).toBeTruthy();
     expect(within(screen.getByText("Chicken Bowl").parent as never).queryByText("Chicken Bowl")).toBeTruthy();
+  });
+
+  it("shows fiber as unavailable when no logged meal lists it", async () => {
+    mocked.fetchDashboard.mockResolvedValue({
+      ...dashboard,
+      recent_logs: [{ name: "Chicken Bowl", protein_g: 40, carbs_g: 50, fat_g: 10 }],
+    });
+    await renderDashboard();
+    await fireEvent.press(await screen.findByRole("button", { name: "Fiber unavailable" }));
+    expect(screen.getByText("Fiber is unavailable for the meals you logged today.")).toBeTruthy();
+    expect(screen.queryByText("0g")).toBeNull();
   });
 
   it("shows the dashboard error with a Retry", async () => {

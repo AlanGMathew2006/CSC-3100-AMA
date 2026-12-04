@@ -10,11 +10,12 @@ export type ExploreFilter = (typeof EXPLORE_FILTERS)[number];
 type PlaceRef = { location_id: string; location_name: string; campus_area: string | null; open_status: OpenStatus };
 const placesOf = (item: MenuItem): PlaceRef[] => [...item.offerings, ...(item.restaurant_locations ?? [])];
 
-// Locations that sell something on the menu, by id and label (campus area when there is one).
+// Locations that sell something on the menu, by id and name. The campus area alone isn't enough:
+// two restaurants share each one.
 export function exploreLocations(items: MenuItem[]): [string, string][] {
   const byId = new Map<string, string>();
   for (const item of items) {
-    for (const place of placesOf(item)) byId.set(place.location_id, place.campus_area ?? place.location_name);
+    for (const place of placesOf(item)) byId.set(place.location_id, place.location_name);
   }
   return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
 }
@@ -101,14 +102,14 @@ export const savedToastText = (nowSaved: boolean | null) =>
       ? "Meal saved to your plans"
       : "Meal removed from saved plans";
 
-// The cheaper item shown under a meal's details (a Greek yogurt parfait when there is one).
+// The cheaper item shown under a meal's details (a Greek yogurt parfait when there is one). Both
+// prices must be known: unpriced and free items can't be called "lower-cost".
 export function lowerCostAlternative(item: MenuItem, menuItems: MenuItem[]): MenuItem | undefined {
   const price = mealPrice(item);
   const alternatives = menuItems
-    .filter((candidate) => candidate.id !== item.id)
     .filter((candidate) => {
       const candidatePrice = mealPrice(candidate);
-      return price == null || candidatePrice == null || candidatePrice < price;
+      return candidate.id !== item.id && price != null && candidatePrice != null && candidatePrice < price;
     })
     .sort((a, b) => (mealPrice(a) ?? Infinity) - (mealPrice(b) ?? Infinity));
   return alternatives.find((candidate) => /greek yogurt parfait/i.test(candidate.name)) ?? alternatives[0];

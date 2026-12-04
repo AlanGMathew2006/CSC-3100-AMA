@@ -8,6 +8,9 @@ import {
   validateProfileMoney,
   type Profile,
   type UserPreferences,
+  changedMoney,
+  moneyFields,
+  type MoneyFields,
 } from "@csc-3100-ama/shared";
 import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Switch, View } from "react-native";
@@ -30,19 +33,26 @@ type ChoiceKey = "nutrition_priorities" | "dietary_restrictions";
 // priorities, dietary choices, allergens, avoided foods, budget alerts, theme), plus Log out.
 export function ProfileScreen({
   profile,
+  refreshKey = 0,
   onProfileChanged,
 }: {
   profile: Profile;
+  refreshKey?: number;
   onProfileChanged: () => void;
 }) {
   const styles = useStyles(makeStyles);
   const { palette, setMode } = useTheme();
   const { user, signOut } = useAuth();
-  const saved = useLoad(api.fetchPreferences);
+  const saved = useLoad(api.fetchPreferences, true, refreshKey);
+  // `profile` was read at sign-in; meals logged since then have changed the balance.
+  const current = useLoad(api.fetchProfile, true, refreshKey);
   // The form's edits; until the first edit it shows what was loaded.
   const [edits, setEdits] = useState<UserPreferences | null>(null);
-  const [balance, setBalance] = useState(String(profile.dining_dollars_balance));
-  const [target, setTarget] = useState(String(profile.daily_spending_target ?? ""));
+  const [moneyEdits, setMoneyEdits] = useState<Partial<MoneyFields>>({});
+  const loadedMoney = moneyFields(current.data ?? profile);
+  const { balance, target } = { ...loadedMoney, ...moneyEdits };
+  const setBalance = (value: string) => setMoneyEdits((edited) => ({ ...edited, balance: value }));
+  const setTarget = (value: string) => setMoneyEdits((edited) => ({ ...edited, target: value }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -76,15 +86,15 @@ export function ProfileScreen({
       return;
     }
 
+    const money = changedMoney(loadedMoney, { balance, target });
     setSaving(true);
     try {
       await Promise.all([
-        api.updateProfile({
-          dining_dollars_balance: Number(balance),
-          daily_spending_target: Number(target),
-        }),
+        Object.keys(money).length > 0 ? api.updateProfile(money) : null,
         api.updatePreferences(preferences),
       ]);
+      await current.reload();
+      setMoneyEdits({});
       setNotice("Preferences saved.");
       onProfileChanged();
     } catch (err) {
@@ -248,7 +258,8 @@ export function ProfileScreen({
           <PrimaryButton
             label={saving ? "Saving…" : "Save preferences"}
             onPress={() => void handleSave()}
-            disabled={saving}
+            // Without the saved preferences, saving would replace them (allergens included) with blanks.
+            disabled={saving || !preferencesLoaded}
           />
           {logoutError ? <Helper tone="error">{logoutError}</Helper> : null}
           <Pressable

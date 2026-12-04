@@ -47,6 +47,8 @@ Do the demo during the day. Late at night only the Kennedy Library Subway is ope
 | 6 | #89 | `sprint5/final-docs` | SRD, README, CONTEXT and these notes. Built on #88; the traceability names come from #86 and #88, so merge those first |
 | 7 | see section 4 | `sprint5/allergen-data-followup` | Only if any allergen row could be verified |
 
+**Update after joint testing:** #84, #85 and #87 are merged. Web bugs found on `main` are fixed in #93 (`sprint5/qa-fixes`), and #86, #88 and #89 include it. Merge the rest in this order: #93, #86, #88, #89.
+
 Because #84 is included in the others, whichever is merged first brings it in; the later ones then show no change for those files. If a PR shows a README or `package-lock.json` conflict after another one merges, merge `main` into the branch.
 
 ## 4. Allergen follow-up (Part 6)

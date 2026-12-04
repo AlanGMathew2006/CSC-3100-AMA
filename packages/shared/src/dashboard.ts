@@ -2,6 +2,7 @@ import type { DashboardData, MealLogInput, UserPreferences } from "./dashboard-t
 import type { MenuItem, Profile } from "./index.js";
 import type { Recommendation } from "./recommendations.js";
 import { recommendationAsMenuItem, recommendationParts } from "./recommendation-helpers.js";
+import { nutrientUnavailable } from "./nutrients.js";
 
 // Numbers and text for the dashboard, so the web and mobile apps compute them the same way.
 
@@ -63,6 +64,7 @@ export interface NutritionView {
 export function nutritionView(data: DashboardData | null, view: DashboardView): NutritionView {
   const days = view === "daily" ? 1 : 7;
   const totals = data ? (view === "daily" ? data.today : data.week) : null;
+  const logs = view === "daily" ? data?.recent_logs : data?.week_logs;
   const goalFor = (value: number | null | undefined) => (value == null ? null : value * days);
   const caloriesGoal = goalFor(data?.goals?.calories);
   const caloriesEaten = Math.round(totals?.calories ?? 0);
@@ -83,8 +85,9 @@ export function nutritionView(data: DashboardData | null, view: DashboardView): 
       eaten,
       goal,
       color,
-      text:
-        goal == null
+      text: nutrientUnavailable(logs, key)
+        ? "unavailable"
+        : goal == null
           ? `${Math.round(eaten ?? 0)}g · no goal`
           : `${Math.round(eaten ?? 0)} / ${goal}g`,
       percent: goal ? Math.min(((eaten ?? 0) / goal) * 100, 100) : 0,
@@ -122,6 +125,8 @@ export interface RingSegment {
   kcal: number;
   // Share of the whole circle (0-1). The rest of the circle stays the gray track.
   fraction: number;
+  // Set when none of the logged meals has this macro, so the 0 isn't a real amount.
+  unavailable?: true;
 }
 
 const KCAL_PER_GRAM: Record<RingColor, number> = { protein: 4, carbs: 4, fat: 9 };
@@ -139,16 +144,19 @@ export function nutritionRingSegments(data: DashboardData | null, view: Dashboar
     ["fat", "Fat", totals?.fat_g],
   ];
   const kcals = parts.map(([key, , grams]) => (Number.isFinite(grams) ? Math.max(grams ?? 0, 0) : 0) * KCAL_PER_GRAM[key]);
+  const logs = view === "daily" ? data?.recent_logs : data?.week_logs;
   const denominator = Math.max(goal, kcals.reduce((sum, kcal) => sum + kcal, 0));
   return parts.map(([key, label], index) => ({
     key,
     label,
     kcal: kcals[index],
     fraction: denominator > 0 ? kcals[index] / denominator : 0,
+    ...(nutrientUnavailable(logs, `${key}_g` as const) ? { unavailable: true as const } : {}),
   }));
 }
 
-export const ringLegendText = (segment: RingSegment) => `${segment.label} · ${Math.round(segment.kcal)} kcal`;
+export const ringLegendText = (segment: RingSegment) =>
+  `${segment.label} · ${segment.unavailable ? "unavailable" : `${Math.round(segment.kcal)} kcal`}`;
 
 export interface RingArc {
   key: RingColor;
