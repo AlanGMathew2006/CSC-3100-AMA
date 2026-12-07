@@ -7,7 +7,8 @@ import express, {
 } from "express";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pathToFileURL } from "node:url";
-import { createUserClient } from "./services/supabase.js";
+import { toErrorResponse } from "./services/http-error.js";
+import { verifySupabaseToken, type AuthenticatedUser } from "./services/supabase.js";
 import * as menu from "./services/menu-service.js";
 import * as recommendations from "./services/recommendation-service.js";
 import * as svc from "./services/user-service.js";
@@ -18,9 +19,7 @@ interface AuthedRequest extends Request {
 }
 
 export interface AppDependencies {
-  authenticateToken?: (
-    token: string,
-  ) => Promise<{ db: SupabaseClient; userId: string } | null>;
+  authenticateToken?: (token: string) => Promise<AuthenticatedUser | null>;
 }
 
 export function createApp(dependencies: AppDependencies = {}) {
@@ -42,14 +41,8 @@ export function createApp(dependencies: AppDependencies = {}) {
       return;
     }
 
-    const authenticated =
-      dependencies.authenticateToken
-        ? await dependencies.authenticateToken(token)
-        : await (async () => {
-            const db = createUserClient(token);
-            const { data, error } = await db.auth.getUser(token);
-            return error || !data.user ? null : { db, userId: data.user.id };
-          })();
+    const authenticate = dependencies.authenticateToken ?? verifySupabaseToken;
+    const authenticated = await authenticate(token);
     if (!authenticated) {
       res.status(401).json({ error: "Invalid or expired access token" });
       return;
@@ -348,11 +341,12 @@ app.delete(
 );
 
 // Express identifies error handlers by their four-argument signature.
+// Clients get only HttpError messages (or a generic one); the details stay in the server log.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err);
-  const message = err instanceof Error ? err.message : (err as { message?: string })?.message;
-  res.status(400).json({ error: message ?? "Request failed" });
+  const { status, message } = toErrorResponse(err);
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: message });
 });
   return app;
 }

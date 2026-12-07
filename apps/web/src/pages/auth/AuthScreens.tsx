@@ -20,7 +20,12 @@ export function AuthScreens({
   initialScreen = "welcome",
   onScreenChange
 }: AuthScreensProps) {
-  const { emailConfirmationPending, clearEmailConfirmation } = useAuth();
+  const {
+    emailConfirmationPending,
+    emailConfirmationFailed,
+    resendConfirmation,
+    clearEmailConfirmation
+  } = useAuth();
   const [screen, setScreenState] = useState<AuthScreen>(initialScreen);
 
   function setScreen(next: AuthScreen) {
@@ -31,6 +36,8 @@ export function AuthScreens({
   if (emailConfirmationPending) {
     return (
       <EmailConfirmedPage
+        failed={emailConfirmationFailed}
+        onResend={resendConfirmation}
         onContinue={() => {
           window.history.replaceState(
             null,

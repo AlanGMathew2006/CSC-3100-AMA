@@ -93,4 +93,34 @@ describe("sign-up user journey", () => {
       screen.getByRole("button", { name: "Go to log in" })
     ).toBeTruthy();
   });
+
+  it("says the email is already in use instead of 'check your email'", async () => {
+    // Supabase's answer when the email already has a confirmed account.
+    mockAuth.signUp.mockResolvedValue({
+      data: { user: { identities: [] }, session: null },
+      error: null
+    });
+    const user = userEvent.setup();
+    renderSignupPage();
+
+    await user.type(screen.getByLabelText("Name"), "Sam");
+    await user.type(screen.getByLabelText("Email"), "sam@example.com");
+    await user.type(screen.getByLabelText(/^Password/), "correct horse");
+    await user.type(
+      screen.getByLabelText("Confirm password"),
+      "correct horse"
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Create account" })
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "We couldn't complete sign-up with these details. Try signing in or resetting your password."
+    );
+    expect(
+      screen.queryByRole("heading", {
+        name: "Check your email to confirm your account"
+      })
+    ).toBeNull();
+  });
 });

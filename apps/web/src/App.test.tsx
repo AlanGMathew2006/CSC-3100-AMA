@@ -117,6 +117,71 @@ describe("App with an email confirmation link", () => {
   });
 });
 
+describe("App with an expired or invalid confirmation link", () => {
+  // A fresh resend function per test, so one test's rejection can't leak into another.
+  type Resend = (email: string) => Promise<void>;
+  function failedLink(resendConfirmation: Resend = vi.fn<Resend>(async () => {})) {
+    setAuth({ emailConfirmationPending: true, emailConfirmationFailed: true, resendConfirmation });
+    return resendConfirmation;
+  }
+  const typeEmail = (value: string) =>
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value } });
+
+  it("says the link expired instead of 'Email confirmed'", () => {
+    failedLink();
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "Confirmation link expired" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Email confirmed" })).toBeNull();
+  });
+
+  it("checks the email before resending", async () => {
+    const resendConfirmation = failedLink();
+    render(<App />);
+    // Passes the browser's own type="email" check, but has no dot in the domain.
+    typeEmail("student@localhost");
+    click("Resend confirmation email");
+    expect(await screen.findByText("Enter a valid email address.")).toBeTruthy();
+    expect(resendConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("resends and shows a notice that doesn't reveal whether the email is registered", async () => {
+    const resendConfirmation = failedLink();
+    render(<App />);
+    typeEmail("Student@Example.com");
+    click("Resend confirmation email");
+    expect(await screen.findByText(/If that email has an account waiting for confirmation/)).toBeTruthy();
+    expect(resendConfirmation).toHaveBeenCalledWith("Student@Example.com");
+  });
+
+  it("shows the same notice when Supabase rejects the address", async () => {
+    failedLink(async () => {
+      throw { code: "validation_failed", message: "User not found" };
+    });
+    render(<App />);
+    typeEmail("nobody@example.com");
+    click("Resend confirmation email");
+    expect(await screen.findByText(/If that email has an account waiting for confirmation/)).toBeTruthy();
+    expect(screen.queryByText(/not found/i)).toBeNull();
+  });
+
+  it("shows rate limiting, which says nothing about the address", async () => {
+    failedLink(async () => {
+      throw { code: "over_email_send_rate_limit" };
+    });
+    render(<App />);
+    typeEmail("student@example.com");
+    click("Resend confirmation email");
+    expect(await screen.findByText("Too many attempts. Please wait a moment and try again.")).toBeTruthy();
+  });
+
+  it("Go to log in still leaves the confirmation page", () => {
+    failedLink();
+    render(<App />);
+    click("Go to log in");
+    expect(clearEmailConfirmation).toHaveBeenCalled();
+  });
+});
+
 describe("App while recovering a password", () => {
   it("shows the new-password form when the reset link made a session", () => {
     setAuth(signedIn);

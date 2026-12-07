@@ -48,6 +48,7 @@ beforeEach(() => {
   mockAuth.signUp.mockResolvedValue({ data: { session: null }, error: null });
   mockAuth.signInWithOAuth.mockResolvedValue({ data: {}, error: null });
   mockAuth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+  mockAuth.resend.mockResolvedValue({ data: {}, error: null });
   mockAuth.updateUser.mockResolvedValue({ data: {}, error: null });
   mockAuth.signOut.mockResolvedValue({ error: null });
 });
@@ -116,6 +117,54 @@ describe("AuthProvider email confirmation link", () => {
   });
 });
 
+describe("AuthProvider failed email confirmation link", () => {
+  it("is not failed for a working confirmation link", async () => {
+    window.history.replaceState(null, "", "/?confirmed=1");
+    const { result } = await renderAuth();
+    expect(result.current.emailConfirmationPending).toBe(true);
+    expect(result.current.emailConfirmationFailed).toBe(false);
+  });
+
+  it("is failed when Supabase returns the link with an error", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?confirmed=1#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+    );
+    const { result } = await renderAuth();
+    expect(result.current.emailConfirmationPending).toBe(true);
+    expect(result.current.emailConfirmationFailed).toBe(true);
+    act(() => result.current.clearEmailConfirmation());
+    expect(result.current.emailConfirmationPending).toBe(false);
+    expect(result.current.emailConfirmationFailed).toBe(false);
+  });
+
+  it("ignores an error on a page that isn't a confirmation link", async () => {
+    window.history.replaceState(null, "", "/#error=access_denied");
+    const { result } = await renderAuth();
+    expect(result.current.emailConfirmationFailed).toBe(false);
+  });
+});
+
+describe("AuthProvider resendConfirmation", () => {
+  it("asks Supabase for a new sign-up email that returns to the confirmation page", async () => {
+    const { result } = await renderAuth();
+    await act(() => result.current.resendConfirmation(" Student@Example.com "));
+    expect(mockAuth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "student@example.com",
+      options: { emailRedirectTo: `${window.location.origin}/?confirmed=1` },
+    });
+  });
+
+  it("throws the Supabase error", async () => {
+    const error = { code: "over_email_send_rate_limit", message: "rate limited" };
+    mockAuth.resend.mockResolvedValue({ data: {}, error });
+    const { result } = await renderAuth();
+    await expect(result.current.resendConfirmation("a@b.co")).rejects.toBe(error);
+  });
+});
+
 describe("AuthProvider signIn", () => {
   it("signs in with a trimmed, lower-case email", async () => {
     const { result } = await renderAuth();
@@ -168,6 +217,23 @@ describe("AuthProvider signUp", () => {
     const { result } = await renderAuth();
     await expect(result.current.signUp("Sam", "sam@example.com", "long-enough-password")).rejects.toBe(error);
   });
+
+  it("says the email is in use when Supabase returns its stand-in user for a confirmed account", async () => {
+    mockAuth.signUp.mockResolvedValue({ data: { user: { identities: [] }, session: null }, error: null });
+    const { result } = await renderAuth();
+    await expect(result.current.signUp("Sam", "sam@example.com", "long-enough-password")).rejects.toMatchObject({
+      code: "user_already_exists",
+    });
+  });
+
+  it("still sends a new confirmation for an email whose account isn't confirmed yet", async () => {
+    mockAuth.signUp.mockResolvedValue({
+      data: { user: { identities: [{ provider: "email" }] }, session: null },
+      error: null,
+    });
+    const { result } = await renderAuth();
+    await expect(result.current.signUp("Sam", "sam@example.com", "long-enough-password")).resolves.toBe(false);
+  });
 });
 
 describe("AuthProvider Google sign in", () => {
@@ -206,10 +272,11 @@ describe("AuthProvider resetPassword", () => {
 });
 
 describe("AuthProvider signOut", () => {
-  it("signs out through Supabase", async () => {
+  it("signs out on this device only", async () => {
     const { result } = await renderAuth();
     await act(() => result.current.signOut());
     expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 
   it("throws the Supabase error", async () => {

@@ -151,7 +151,7 @@ describe("SignupScreen", () => {
     await fill();
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
     expect(
-      await screen.findByText("An account with this email already exists. Try logging in."),
+      await screen.findByText("We couldn't complete sign-up with these details. Try signing in or resetting your password."),
     ).toBeTruthy();
   });
 });

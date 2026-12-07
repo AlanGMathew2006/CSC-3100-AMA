@@ -27,10 +27,11 @@ a Supabase project and, for the phone, Expo Go from the App Store.
    `apps/mobile/.env`; fill in your Supabase values.
 3. **API and web**: `npm run dev` from the root starts the API on
    `http://localhost:8000` and the web app on `http://localhost:5173`.
-4. **iPhone app**: in `apps/mobile/.env` set `EXPO_PUBLIC_API_URL` and
-   `EXPO_PUBLIC_WEB_URL` to this computer's LAN IP (for example
-   `http://192.168.1.20:8000` and `http://192.168.1.20:5173`; find it
-   with `ipconfig getifaddr en0`). With the API running, run
+4. **iPhone app**: in `apps/mobile/.env` set `EXPO_PUBLIC_API_URL` to
+   this computer's LAN IP (for example `http://192.168.1.20:8000`; find
+   it with `ipconfig getifaddr en0`) and `EXPO_PUBLIC_WEB_URL` to
+   `https://polyprovision-web.vercel.app` (see "Email links on
+   mobile"). With the API running, run
    `npx expo login` once if Expo asks you to, then `npx expo start`
    from `apps/mobile` and scan the QR code with the iPhone camera.
    The phone and the computer must be on the same Wi-Fi network.
@@ -158,7 +159,7 @@ app), not in the app.
 3. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in
    the values (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL`,
    `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and `EXPO_PUBLIC_WEB_URL` for the
-   password reset link). Use the same Supabase values as
+   confirmation and password reset links). Use the same Supabase values as
    `apps/web/.env.local`.
 4. Start the API from the repository root:
    `npm run dev --workspace=packages/express-backend`.
@@ -181,6 +182,24 @@ Checks: `npm run typecheck:mobile`, `npm run lint:mobile`,
 repository root (the root `npm test` and `npm run lint` only cover the
 web app, the API and the shared package). `npx expo export --platform ios` in `apps/mobile` checks
 that the app bundles.
+
+### Email links on mobile
+
+Confirmation and password reset emails sent from the app link to the web
+app at `EXPO_PUBLIC_WEB_URL`, so they work on any device the email is
+opened on. Set it to `https://polyprovision-web.vercel.app` and add
+`https://polyprovision-web.vercel.app/**` to Supabase Redirect URLs. A
+LAN address doesn't work: Supabase rejects redirect URLs with an
+IP-address host and falls back to the Site URL, which the phone can't
+open. The email is still confirmed in that case; only the last page
+fails. Pages that are only on your branch reach the Vercel site once
+they are merged and deployed.
+
+For release, universal links (iOS) and App Links (Android) can open the
+app from the same `https://` link and fall back to the web page. They
+need a development or release build (not Expo Go), plus
+`apple-app-site-association` and `assetlinks.json` files on the web
+site.
 
 ### Google sign-in on mobile
 

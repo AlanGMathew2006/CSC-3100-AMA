@@ -12,10 +12,13 @@ import {
   requireSupabase
 } from "../lib/supabase";
 import {
+  emailInUseError,
   getConfirmationRedirect,
-  isEmailConfirmationLink
-} from "../lib/emailConfirmation";
-import { getPasswordResetRedirect, normalizeEmail } from "@csc-3100-ama/shared";
+  getPasswordResetRedirect,
+  isEmailConfirmationLink,
+  isFailedAuthLink,
+  normalizeEmail
+} from "@csc-3100-ama/shared";
 import { unwrap } from "../lib/supabaseResult";
 
 interface AuthContextValue {
@@ -32,6 +35,11 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   emailConfirmationPending: boolean;
+  // True when the confirmation link was expired, already used or invalid.
+  emailConfirmationFailed: boolean;
+  // Sends a new confirmation email. Supabase answers the same whether or not the address has an
+  // unconfirmed account, so callers must not tell the user which it was.
+  resendConfirmation: (email: string) => Promise<void>;
   clearEmailConfirmation: () => void;
   signOut: () => Promise<void>;
 }
@@ -49,6 +57,12 @@ export function AuthProvider({
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [emailConfirmationPending, setEmailConfirmationPending] =
     useState(() => isEmailConfirmationLink(window.location.search));
+  // Read before anything changes the URL; Supabase leaves a failed link's #error=... in place.
+  const [emailConfirmationFailed, setEmailConfirmationFailed] = useState(
+    () =>
+      isEmailConfirmationLink(window.location.search) &&
+      isFailedAuthLink(window.location.search, window.location.hash)
+  );
 
   // The Supabase client restores and refreshes the session itself; we never
   // store tokens manually.
@@ -111,6 +125,8 @@ export function AuthProvider({
             }
           })
         );
+        const inUse = emailInUseError(data.user);
+        if (inUse) throw inUse;
         return data.session !== null;
       },
       async signInWithGoogle() {
@@ -134,14 +150,30 @@ export function AuthProvider({
         );
       },
       emailConfirmationPending,
+      emailConfirmationFailed,
+      async resendConfirmation(email) {
+        unwrap(
+          await requireSupabase().auth.resend({
+            type: "signup",
+            email: normalizeEmail(email),
+            options: {
+              emailRedirectTo: getConfirmationRedirect(
+                window.location.origin
+              )
+            }
+          })
+        );
+      },
       clearEmailConfirmation() {
         setEmailConfirmationPending(false);
+        setEmailConfirmationFailed(false);
       },
+      // Signs out on this device only; sessions on the phone or other browsers stay signed in.
       async signOut() {
-        unwrap(await requireSupabase().auth.signOut());
+        unwrap(await requireSupabase().auth.signOut({ scope: "local" }));
       }
     }),
-    [session, loading, emailConfirmationPending]
+    [session, loading, emailConfirmationPending, emailConfirmationFailed]
   );
 
   return (

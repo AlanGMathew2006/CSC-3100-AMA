@@ -14,6 +14,7 @@ import {
   type ServingWindows,
   type WeeklyHours
 } from "@csc-3100-ama/shared";
+import { fromDatabaseError } from "./http-error.js";
 
 // Read-only access to the imported campus menu (meals, menu_offerings, menu_combos).
 
@@ -147,9 +148,9 @@ export async function getMenu(
       .select("id, name, restaurant, campus_area, hours")
       .order("name")
   ]);
-  if (meals.error) throw meals.error;
-  if (combos.error) throw combos.error;
-  if (locations.error) throw locations.error;
+  if (meals.error) throw fromDatabaseError(meals.error);
+  if (combos.error) throw fromDatabaseError(combos.error);
+  if (locations.error) throw fromDatabaseError(locations.error);
 
   const locationRows = (locations.data ?? []) as LocationRecord[];
   const items: MenuItem[] = (meals.data as unknown as MealRow[]).map(
