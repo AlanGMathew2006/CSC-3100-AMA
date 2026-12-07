@@ -10,6 +10,7 @@ interface MockAuth {
   signUp: Mock;
   signInWithOAuth: Mock;
   resetPasswordForEmail: Mock;
+  resend: Mock;
   updateUser: Mock;
   signOut: Mock;
 }
@@ -21,6 +22,7 @@ export const mockAuth: MockAuth = {
   signUp: vi.fn(),
   signInWithOAuth: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  resend: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
 };

@@ -23,6 +23,23 @@ export function createUserClient(accessToken: string): SupabaseClient {
   });
 }
 
+export interface AuthenticatedUser {
+  db: SupabaseClient;
+  userId: string;
+}
+
+// Checks an access token with Supabase Auth (signature, expiry and that the session still exists)
+// and returns a client acting as that user, or null when the token isn't valid. The user id comes
+// only from Supabase's answer, never from the request.
+export async function verifySupabaseToken(
+  token: string,
+  makeClient: (accessToken: string) => SupabaseClient = createUserClient,
+): Promise<AuthenticatedUser | null> {
+  const db = makeClient(token);
+  const { data, error } = await db.auth.getUser(token);
+  return error || !data.user ? null : { db, userId: data.user.id };
+}
+
 // Service-role client bypasses RLS. Use only in protected server-side jobs (e.g. menu sync).
 export function createAdminClient(): SupabaseClient {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

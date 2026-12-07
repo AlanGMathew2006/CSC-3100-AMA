@@ -2,8 +2,8 @@
 // variables at bundle time, so restart `expo start` after changing them.
 // Only public values belong here: never the Supabase service-role key.
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
-// The web app, for the link in the password reset email (it opens the web reset page). Use this
-// computer's LAN address while the web app runs locally, like API_URL.
+// The web app, for the links in the confirmation and password reset emails (they open its pages).
+// Use the deployed site: Supabase rejects redirect URLs with an IP-address host (.env.example).
 export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? "http://localhost:5173";
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;

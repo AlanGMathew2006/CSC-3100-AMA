@@ -31,6 +31,7 @@ import {
   getProfile,
   listMealLogs
 } from "./user-service.js";
+import { fromDatabaseError } from "./http-error.js";
 
 // Meal recommender (US-03/US-05/US-07): a small mixed-integer "diet problem" per dining location,
 // solved with HiGHS. Deterministic and explainable; no AI services are involved.
@@ -870,7 +871,7 @@ export async function loadRecommendationData(
         .order("name"),
       getMenu(db, { at })
     ]);
-  if (locations.error) throw locations.error;
+  if (locations.error) throw fromDatabaseError(locations.error);
   return {
     profile: profile as RecommendationData["profile"],
     goals: goals as MacroValues | null,

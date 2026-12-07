@@ -1,13 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GoalsInput, MealLogInput, OnboardingInput, Totals } from "@csc-3100-ama/shared";
+import { fromDatabaseError } from "./http-error.js";
 
 // Data access for user-owned tables. All calls use a user-scoped client, so RLS enforces ownership.
 
 type Row = Record<string, unknown>;
-type Result = { data: unknown; error: { message: string } | null };
+type Result = { data: unknown; error: { code?: string; message: string } | null };
+type ErrorOverrides = Parameters<typeof fromDatabaseError>[1];
 
-function unwrap<T>({ data, error }: Result): T {
-  if (error) throw error;
+// Throws an HttpError (safe for the client) for a failed query; `overrides` gives clearer
+// messages for errors a call expects.
+function unwrap<T>({ data, error }: Result, overrides?: ErrorOverrides): T {
+  if (error) throw fromDatabaseError(error, overrides);
   return data as T;
 }
 
@@ -59,6 +63,8 @@ export async function updateProfile(
       .eq("id", userId)
       .select()
       .single(),
+    // No profile row until onboarding is completed.
+    { PGRST116: [404, "Profile not found"] },
   );
 }
 
@@ -200,6 +206,7 @@ export async function createMealLog(
       .insert({ user_id: userId, ...pick(allowed) })
       .select()
       .single(),
+    { "23503": [400, "Unknown meal or location"] },
   );
 }
 
@@ -280,6 +287,7 @@ export async function saveMeal(
       .upsert({ user_id: userId, meal_id: mealId })
       .select()
       .single(),
+    { "22P02": [404, "Meal not found"], "23503": [404, "Meal not found"] },
   );
 }
 

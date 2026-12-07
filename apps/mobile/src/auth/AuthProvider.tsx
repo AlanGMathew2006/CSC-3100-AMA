@@ -1,5 +1,10 @@
 import type { Session, User } from "@supabase/supabase-js";
-import { getPasswordResetRedirect, normalizeEmail } from "@csc-3100-ama/shared";
+import {
+  emailInUseError,
+  getConfirmationRedirect,
+  getPasswordResetRedirect,
+  normalizeEmail,
+} from "@csc-3100-ama/shared";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import {
@@ -85,10 +90,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data, error } = await requireSupabase().auth.signUp({
           email: normalizeEmail(email),
           password,
-          // Used to fill profiles.display_name when onboarding is completed.
-          options: { data: { display_name: name.trim() } },
+          options: {
+            // Used to fill profiles.display_name when onboarding is completed.
+            data: { display_name: name.trim() },
+            // The confirmation link opens the web app's "Email confirmed" page, like the reset link.
+            emailRedirectTo: getConfirmationRedirect(WEB_URL),
+          },
         });
         if (error) throw error;
+        const inUse = emailInUseError(data.user);
+        if (inUse) throw inUse;
         return data.session !== null;
       },
       signInWithGoogle() {
@@ -108,8 +119,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         if (error) throw error;
       },
+      // Signs out on this device only; sessions on the web or other devices stay signed in.
       async signOut() {
-        const { error } = await requireSupabase().auth.signOut();
+        const { error } = await requireSupabase().auth.signOut({ scope: "local" });
         if (error) throw error;
       },
     }),
