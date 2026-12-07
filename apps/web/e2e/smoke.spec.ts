@@ -1,4 +1,4 @@
-// Click-through of data/SPRINT4_NOTES.md section 5 with a stubbed API (MOCK data, see stubs.ts).
+// Click-through of docs/notes/SPRINT4_NOTES.md section 5 with a stubbed API (MOCK data, see stubs.ts).
 // Screenshots go to test-results/screenshots (git-ignored) for review at phone and desktop width.
 import { expect, test, type Page } from "@playwright/test";
 import { stubBackend, type Backend } from "./stubs";

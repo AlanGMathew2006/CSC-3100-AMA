@@ -1,21 +1,21 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import {
-  DIETARY_OPTIONS,
-  EMPTY_PREFERENCES,
-  HALAL_FRIENDLY_NOTE,
-  NUTRITION_PRIORITIES as PRIORITIES,
   changedMoney,
+  DIETARY_OPTIONS,
   displayName,
+  EMPTY_PREFERENCES,
   errorMessage,
+  HALAL_FRIENDLY_NOTE,
   moneyFields,
+  NUTRITION_PRIORITIES as PRIORITIES,
   validateProfileMoney,
+  type Profile,
 } from "@csc-3100-ama/shared";
-import { useAuth } from "../../auth";
+import { useAuth } from "../../auth/AuthProvider";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
 import { BrandHeader } from "../../components/BrandHeader";
 import { fetchPreferences, fetchProfile, updatePreferences, updateProfile } from "../../lib/api";
-import type { Profile, UserPreferences } from "../../types/dashboard";
 
 export function ProfilePage({
   profile,

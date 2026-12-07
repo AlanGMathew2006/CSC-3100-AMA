@@ -102,7 +102,9 @@ The native iOS client is a separate Expo/React Native app at
 apps/mobile. It has the same screens as the web app: Welcome, Log
 in (with Forgot password), Sign up, onboarding, Home, recommended
 meal, Explore (filters, combos), meal and combo details, Saved and
-Profile. Google sign-in and links that open the app are not done.
+Profile, and Continue with Google (browser OAuth with PKCE, return
+link polyprovision://auth/callback; README "Google sign-in on
+mobile"). Email links still open the web app, not the mobile app.
 Do not replace or silently convert the Vite web app. The two
 clients share TypeScript types, API contracts, formatting, the
 "unavailable" rules, Macro Match and Explore/Saved logic, form rules
@@ -112,11 +114,14 @@ Native components and styles (colors, radii and spacing copied from
 apps/web/src/App.css into apps/mobile/src/theme/tokens.ts). Pure logic
 goes in packages/shared, not in either app.
 
-- Auth: Supabase email/password in both apps; the mobile session is
-  stored on the device. The mobile API client
-  (apps/mobile/src/lib/apiClient.ts) mirrors apps/web/src/lib/api.ts:
-  Bearer token, one refresh-and-retry on a 401, sign out on a second
-  one. "Forgot password?" sends the same reset email as the web; its
+- Auth: Supabase email/password and Google in both apps; the mobile
+  session is stored on the device. Both apps use the same API client
+  (packages/shared/src/api-client.ts, createApiClient): Bearer token,
+  one refresh-and-retry on a 401, local sign-out on a second one.
+  apps/web/src/lib/api.ts and apps/mobile/src/lib/api.ts only wire it
+  to their Supabase session. The mobile app's Supabase client keeps the
+  default (implicit) flow because the web reset page reads
+  #type=recovery; only Google sign-in uses a short-lived PKCE client. "Forgot password?" sends the same reset email as the web; its
   link opens the web reset page (EXPO_PUBLIC_WEB_URL).
 - The web app uses React 18, the mobile app React 19.3. Keep them
   apart: react, react-native and react-test-renderer are exact

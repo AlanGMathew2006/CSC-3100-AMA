@@ -21,10 +21,8 @@
     "test:mobile": "npm run build --workspace=packages/shared && npm run test --workspace=apps/mobile"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1",
-    "@eslint/compat": "^2.1.1",
-    "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^9.39.0",
+    "concurrently": "^9.2.1",
     "eslint": "^9.39.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",

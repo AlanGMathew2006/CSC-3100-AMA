@@ -2,7 +2,7 @@
 // MOCK fixtures in src/test/fixtures.ts. Nothing here reaches a real server.
 import type { Page, Route } from "@playwright/test";
 import { DASHBOARD, MEAL_TARGETS, MENU, PREFERENCES, PROFILE, RECOMMENDATIONS } from "../src/test/fixtures";
-import type { MealLogInput } from "../src/types/dashboard";
+import type { MealLogInput } from "@csc-3100-ama/shared";
 
 // supabase-js keeps the session under sb-<first part of the project host>-auth-token.
 const SESSION_KEY = "sb-e2e-stub-auth-token";

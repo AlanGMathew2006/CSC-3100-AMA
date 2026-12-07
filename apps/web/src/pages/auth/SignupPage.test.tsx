@@ -8,7 +8,7 @@ vi.mock(
     (await import("../../test/mockSupabase")).supabaseModuleMock
 );
 
-import { AuthProvider } from "../../auth";
+import { AuthProvider } from "../../auth/AuthProvider";
 import { mockAuth } from "../../test/mockSupabase";
 import { SignupPage } from "./SignupPage";
 

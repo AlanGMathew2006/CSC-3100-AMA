@@ -56,6 +56,7 @@ Actions). More in [TESTING.md](./TESTING.md).
 - [SRD.md](./SRD.md): requirements, architecture, traceability and AI usage
 - [TESTING.md](./TESTING.md): test tools, levels and how to run them
 - [data/DATA_TODO.md](./data/DATA_TODO.md): menu data that still needs a human
+- [docs/notes/](./docs/notes/): sprint and iOS phase notes
 - [CONTEXT.md](./CONTEXT.md): product rules and conventions
 - [apps/mobile/README.md](./apps/mobile/README.md): React versions in the monorepo
 
@@ -148,8 +149,9 @@ types, formatting and recommendation helpers in `packages/shared`.
 It has the same screens as the web app, styled like it: Welcome, Log in
 (with Forgot password), Sign up, onboarding, Home (dashboard and
 recommendations), Explore (menu, filters, combos), meal and combo
-details, Saved and Profile. Google sign-in and links that open the app
-are not supported yet.
+details, Saved and Profile, plus Continue with Google. Email
+confirmation and password reset links open in the browser (the web
+app), not in the app.
 
 1. Install **Expo Go** from the App Store on your iPhone.
 2. Install dependencies from the repository root with `npm install`.
@@ -178,8 +180,47 @@ Checks: `npm run typecheck:mobile`, `npm run lint:mobile`,
 `npm run test:mobile` and `npm run check:mobile-deps` from the
 repository root (the root `npm test` and `npm run lint` only cover the
 web app, the API and the shared package). `npx expo export --platform ios` in `apps/mobile` checks
-that the app bundles. Email confirmation links and Google sign-in are
-not supported on mobile yet (deep links are planned for phase 4).
+that the app bundles.
+
+### Google sign-in on mobile
+
+The app uses Supabase's browser-based OAuth with PKCE
+(`apps/mobile/src/auth/googleSignIn.ts`): it opens Google in the
+system sign-in sheet (`expo-web-browser`), checks that the sheet
+came back to the app's callback URL, exchanges the one-time code for a
+session and stores it on the device. No Google SDK, client ID or
+secret is in the app; it uses the Google provider already set up in
+Supabase for the web app.
+
+It works in **Expo Go** and in a development or store build; only the
+callback URL differs. Add the ones you use to Supabase
+**Authentication → URL Configuration → Redirect URLs**:
+
+| Where the app runs | Callback URL | Redirect URLs entry |
+| --- | --- | --- |
+| Development or store build (`scheme` in `app.json`) | `polyprovision://auth/callback` | `polyprovision://auth/callback` |
+| Expo Go, started with `npx expo start --tunnel` | `exps://<id>.on.expo.app/--/auth/callback` (older Expo CLIs: `exp://<id>.exp.direct/...`) | `exps://**` and `exp://**` (development project only) |
+
+In Expo Go, start Expo with `--tunnel`. Supabase Auth does not accept
+redirect URLs whose host is an IP address, even when listed, so the
+LAN form `exp://192.168.x.x:8081/--/auth/callback` falls back to the
+Site URL (Safari then shows "couldn't connect" on `localhost`). The
+tunnel gives a hostname instead; scan the tunnel QR code rather than
+reopening the project from Expo Go's recent list, which keeps the LAN
+address. In development the app logs the exact callback URL as
+`[Google sign-in] redirect URL: …`. `exp://**` and `exps://**`
+accept any Expo Go project, so keep them off the production project.
+API calls are not redirects, so `EXPO_PUBLIC_API_URL` can stay the
+LAN address. Nothing changes in Google
+Cloud: Google still returns to Supabase's own
+`https://<project-ref>.supabase.co/auth/v1/callback`.
+
+New Google users go through onboarding like new email users (the
+profile name comes from the Google account). Whether a Google sign-in
+reaches an existing email/password account with the same address
+depends on Supabase's identity linking for the project; check
+**Authentication → Users** after the first Google sign-in rather than
+assuming the accounts are one.
 
 # Authentication Sequence Diagram 
 

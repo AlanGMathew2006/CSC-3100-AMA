@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "../auth";
+import { useAuth } from "../auth/AuthProvider";
 import { authErrorMessage } from "@csc-3100-ama/shared";
 
 export function useGoogleSignIn() {

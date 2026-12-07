@@ -1,9 +1,6 @@
-import {
-  submitMealLog,
-} from "@csc-3100-ama/shared";
+import { submitMealLog, type MealLogInput } from "@csc-3100-ama/shared";
 import { useState } from "react";
 import { logMeal } from "../lib/api";
-import type { MealLogInput } from "../types/dashboard";
 
 // Logs one meal to today. The dashboard reloads its data whenever it opens, so a log added
 // from Explore shows up there next time. `onError` also gets the message (e.g. for a toast, where

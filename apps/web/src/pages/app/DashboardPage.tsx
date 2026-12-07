@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  type MenuItem,
-  type Recommendation,
-  type NutrientKey,
-  NO_RECOMMENDATION_ACTIONS,
-  NO_RECOMMENDATION_MESSAGES,
   diningDollarsView,
   displayName as userDisplayName,
   errorMessage,
@@ -12,6 +7,8 @@ import {
   macroScoreText,
   maxDailyCalories,
   money,
+  NO_RECOMMENDATION_ACTIONS,
+  NO_RECOMMENDATION_MESSAGES,
   nutrientUnavailable,
   nutritionHeading,
   nutritionRingSegments,
@@ -20,8 +17,12 @@ import {
   recommendationLog,
   weeklyBarPercent,
   weeklyDays,
+  type MenuItem,
+  type NutrientKey,
+  type Recommendation,
+  type UserPreferences,
 } from "@csc-3100-ama/shared";
-import { useAuth } from "../../auth";
+import { useAuth } from "../../auth/AuthProvider";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
 import { MacroMatchSummary } from "../../components/MacroMatch";
@@ -31,9 +32,8 @@ import { useMenu } from "../../hooks/useMenu";
 import { useRecommendations } from "../../hooks/useRecommendations";
 import { useSavedMeals } from "../../hooks/useSavedMeals";
 import { fetchPreferences } from "../../lib/api";
-import type { UserPreferences } from "../../types/dashboard";
 import { NutritionRing } from "../../components/NutritionRing";
-import { NutritionSheet } from "./NutritionSheet";
+import { NutritionSheet } from "../../components/NutritionSheet";
 
 export function DashboardPage({
   onNavigate,

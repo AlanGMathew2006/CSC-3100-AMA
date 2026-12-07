@@ -3,20 +3,20 @@ import {
   ALLERGEN_SAVE_FAILED_MESSAGE,
   DEFAULT_ONBOARDING_VALUES,
   DIETARY_OPTIONS,
+  errorMessage,
   HALAL_FRIENDLY_NOTE,
   NUTRITION_PRIORITIES as PRIORITIES,
   onboardingInput,
   toggleValue,
   validateOnboarding,
+  type DiningLocation,
   type OnboardingFieldName as FieldName,
   type OnboardingValues,
-  errorMessage,
 } from "@csc-3100-ama/shared";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
 import { BrandHeader } from "../../components/BrandHeader";
 import { Field, FormMessage } from "../../components/FormFields";
 import { completeOnboarding, fetchLocations, updatePreferences } from "../../lib/api";
-import type { DiningLocation } from "../../types/dashboard";
 
 type OnboardingPageProps = {
   onComplete: () => void;

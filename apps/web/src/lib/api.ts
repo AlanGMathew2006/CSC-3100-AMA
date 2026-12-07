@@ -1,164 +1,43 @@
+import { createApiClient } from "@csc-3100-ama/shared";
 import { requireSupabase } from "./supabase";
-import {
-  dashboardQuery,
-  recommendationQuery,
-  type MealTargetsResponse,
-  type MenuResponse,
-  type OnboardingInput,
-  type RecommendationParams,
-  type RecommendationsResponse,
-} from "@csc-3100-ama/shared";
-import type {
-  DashboardData,
-  DiningLocation,
-  GoalsInput,
-  MealLogInput,
-  Profile,
-  ProfileInput,
-  SavedMeal,
-  UserPreferences,
-} from "../types/dashboard";
 
+// The request and endpoint logic lives in packages/shared (also used by the mobile app);
+// this file wires it to the browser's Supabase session.
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ??
   "http://localhost:8000";
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const auth = requireSupabase().auth;
-  const { data } = await auth.getSession();
-  let token = data.session?.access_token;
-  if (!token) throw new Error("You are signed out. Please log in again.");
+const api = createApiClient({
+  baseUrl: API_URL,
+  async getAccessToken() {
+    const { data } = await requireSupabase().auth.getSession();
+    return data.session?.access_token ?? null;
+  },
+  async refreshAccessToken() {
+    const { data, error } = await requireSupabase().auth.refreshSession();
+    return error || !data.session ? null : data.session.access_token;
+  },
+  async signOutLocal() {
+    const { error } = await requireSupabase().auth.signOut({ scope: "local" });
+    if (error) throw error;
+  },
+});
 
-  const send = async (accessToken: string): Promise<Response> => {
-    try {
-      return await fetch(`${API_URL}${path}`, {
-        ...init,
-        headers: {
-          "Content-Type": "application/json",
-          ...init.headers,
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-    } catch {
-      throw new Error("Can't reach the PolyProvision server. Try again.");
-    }
-  };
-
-  const expireSession = async (): Promise<never> => {
-    const { error: signOutError } = await auth.signOut({ scope: "local" });
-    if (signOutError) throw signOutError;
-    throw new Error("Your session expired. Please log in again.");
-  };
-
-  let response = await send(token);
-  if (response.status === 401) {
-    const { data: refreshed, error } = await auth.refreshSession();
-    if (error || !refreshed.session) {
-      return expireSession();
-    }
-
-    token = refreshed.session.access_token;
-    response = await send(token);
-    if (response.status === 401) {
-      return expireSession();
-    }
-  }
-
-  if (response.status === 204) return undefined as T;
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error((body as { error?: string }).error ?? "Request failed");
-  }
-  return body as T;
-}
-
-export function fetchDashboard(): Promise<DashboardData> {
-  return request<DashboardData>(`/api/dashboard${dashboardQuery()}`);
-}
-
-export function fetchMealLogs(from?: string): Promise<MealLogInput[]> {
-  const query = new URLSearchParams();
-  if (from) query.set("from", from);
-  return request<MealLogInput[]>(`/api/meal-logs${query.size ? `?${query}` : ""}`);
-}
-
-export function logMeal(meal: MealLogInput): Promise<unknown> {
-  return request("/api/meal-logs", {
-    method: "POST",
-    body: JSON.stringify(meal),
-  });
-}
-
-export function fetchProfile(): Promise<Profile | null> {
-  return request<Profile | null>("/api/profile");
-}
-
-export function updateProfile(fields: ProfileInput): Promise<Profile> {
-  return request<Profile>("/api/profile", {
-    method: "PATCH",
-    body: JSON.stringify(fields),
-  });
-}
-
-export function saveGoals(goals: GoalsInput): Promise<unknown> {
-  return request("/api/goals", {
-    method: "PUT",
-    body: JSON.stringify(goals),
-  });
-}
-
-export function completeOnboarding(input: OnboardingInput): Promise<void> {
-  return request("/api/onboarding/complete", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
-export function fetchMenu(): Promise<MenuResponse> {
-  return request<MenuResponse>("/api/menu");
-}
-
-export function fetchRecommendations(
-  params: RecommendationParams = {},
-): Promise<RecommendationsResponse> {
-  return request<RecommendationsResponse>(`/api/recommendations${recommendationQuery(params)}`);
-}
-
-export function fetchMealTargets(
-  params: Pick<RecommendationParams, "mealsRemaining"> = {},
-): Promise<MealTargetsResponse> {
-  return request<MealTargetsResponse>(`/api/meal-targets${recommendationQuery(params)}`);
-}
-
-export function fetchPreferences(): Promise<UserPreferences | null> {
-  return request<UserPreferences | null>("/api/preferences");
-}
-
-export function updatePreferences(
-  fields: Partial<UserPreferences>,
-): Promise<UserPreferences> {
-  return request<UserPreferences>("/api/preferences", {
-    method: "PUT",
-    body: JSON.stringify(fields),
-  });
-}
-
-export function fetchLocations(): Promise<DiningLocation[]> {
-  return request<DiningLocation[]>("/api/locations");
-}
-
-export function fetchSavedMeals(): Promise<SavedMeal[]> {
-  return request<SavedMeal[]>("/api/saved-meals");
-}
-
-export function saveMeal(mealId: string): Promise<unknown> {
-  return request(`/api/saved-meals/${encodeURIComponent(mealId)}`, {
-    method: "PUT",
-  });
-}
-
-export function unsaveMeal(mealId: string): Promise<void> {
-  return request(`/api/saved-meals/${encodeURIComponent(mealId)}`, {
-    method: "DELETE",
-  });
-}
+export const {
+  fetchDashboard,
+  fetchMealLogs,
+  logMeal,
+  fetchProfile,
+  updateProfile,
+  saveGoals,
+  completeOnboarding,
+  fetchMenu,
+  fetchRecommendations,
+  fetchMealTargets,
+  fetchPreferences,
+  updatePreferences,
+  fetchLocations,
+  fetchSavedMeals,
+  saveMeal,
+  unsaveMeal,
+} = api;

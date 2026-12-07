@@ -1,5 +1,7 @@
 import type { Session, User } from "@supabase/supabase-js";
 import { getPasswordResetRedirect, normalizeEmail } from "@csc-3100-ama/shared";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import {
   createContext,
   useContext,
@@ -9,7 +11,22 @@ import {
   type ReactNode,
 } from "react";
 import { WEB_URL } from "../config";
-import { requireSupabase, supabase, watchAppStateForTokenRefresh } from "../lib/supabase";
+import {
+  createOAuthClient,
+  requireSupabase,
+  supabase,
+  watchAppStateForTokenRefresh,
+} from "../lib/supabase";
+import { signInWithGoogle, type GoogleSignInResult } from "./googleSignIn";
+
+// polyprovision://auth/callback in a development or store build, exp://<host>:<port>/--/auth/callback
+// in Expo Go. Each must be in the Supabase project's Redirect URLs (see the README).
+export const GOOGLE_REDIRECT_URL = Linking.createURL("auth/callback");
+if (__DEV__) {
+  // Copy this exact value into Supabase Redirect URLs. If it isn't listed, Supabase sends the
+  // browser to the Site URL instead (often localhost, which the phone can't open).
+  console.log(`[Google sign-in] redirect URL: ${GOOGLE_REDIRECT_URL}`);
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -18,6 +35,8 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>;
   // Resolves true when a session started, false when email confirmation is required.
   signUp: (name: string, email: string, password: string) => Promise<boolean>;
+  // Resolves "signed-in" (the session change then shows the app or onboarding) or "cancelled".
+  signInWithGoogle: () => Promise<GoogleSignInResult>;
   // Sends the same reset email as the web app; its link opens the web reset page.
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -71,6 +90,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         if (error) throw error;
         return data.session !== null;
+      },
+      signInWithGoogle() {
+        return signInWithGoogle({
+          redirectUrl: GOOGLE_REDIRECT_URL,
+          createOAuthAuth: () => createOAuthClient().auth,
+          openAuthSession: (url, redirectUrl) => WebBrowser.openAuthSessionAsync(url, redirectUrl),
+          async setSession(tokens) {
+            const { error } = await requireSupabase().auth.setSession(tokens);
+            if (error) throw error;
+          },
+        });
       },
       async resetPassword(email) {
         const { error } = await requireSupabase().auth.resetPasswordForEmail(normalizeEmail(email), {

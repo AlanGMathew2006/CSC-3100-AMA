@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { useAuth } from "../../auth";
-import { usePasswordRecovery } from "../../passwordRecovery";
+import { useAuth } from "../../auth/AuthProvider";
+import { usePasswordRecovery } from "../../auth/passwordRecovery";
 import { BrandHeader } from "../../components/BrandHeader";
 import { Field, FormMessage } from "../../components/FormFields";
-import { authErrorMessage } from "@csc-3100-ama/shared";
 import {
+  authErrorMessage,
   PASSWORD_HINT,
   validateNewPassword,
   type PasswordField,
-} from "../../lib/validation";
+} from "@csc-3100-ama/shared";
 
 type ResetPasswordPageProps = {
   onBackToLogin: () => void;

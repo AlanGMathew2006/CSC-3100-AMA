@@ -1,4 +1,4 @@
-import type { MealLogInput } from "../../types/dashboard";
+import type { MealLogInput } from "@csc-3100-ama/shared";
 
 type NutrientKey = "protein_g" | "carbs_g" | "fat_g" | "fiber_g";
 const labels: Record<NutrientKey, string> = {

@@ -7,7 +7,7 @@ import { ProfilePage } from "./ProfilePage";
 
 // The API layer is mocked; no network, no Supabase.
 vi.mock("../../lib/api");
-vi.mock("../../auth", () => ({
+vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ user: null, signOut: vi.fn() }),
 }));
 

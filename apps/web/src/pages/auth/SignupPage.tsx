@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { useAuth } from "../../auth";
+import { useAuth } from "../../auth/AuthProvider";
 import { BrandHeader } from "../../components/BrandHeader";
 import { Field, FormMessage } from "../../components/FormFields";
 import { GoogleButton } from "../../components/GoogleButton";
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
-import { authErrorMessage } from "@csc-3100-ama/shared";
 import {
-  PASSWORD_HINT,
+  authErrorMessage,
   normalizeEmail,
+  PASSWORD_HINT,
   validateSignup,
   type SignupField,
-} from "../../lib/validation";
+} from "@csc-3100-ama/shared";
 
 type SignupPageProps = {
   onLogin: () => void;

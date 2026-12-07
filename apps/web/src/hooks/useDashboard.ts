@@ -1,9 +1,6 @@
-import {
-  errorMessage,
-} from "@csc-3100-ama/shared";
+import { errorMessage, type DashboardData, type MealLogInput } from "@csc-3100-ama/shared";
 import { useCallback, useEffect, useState } from "react";
 import { fetchDashboard } from "../lib/api";
-import type { DashboardData, MealLogInput } from "../types/dashboard";
 import { useLogMeal } from "./useLogMeal";
 
 export function useDashboard() {

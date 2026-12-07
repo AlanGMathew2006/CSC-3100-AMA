@@ -5,8 +5,14 @@ import { SignupScreen } from "./SignupScreen";
 const mockSignIn = jest.fn();
 const mockSignUp = jest.fn();
 const mockResetPassword = jest.fn();
+const mockSignInWithGoogle = jest.fn();
 jest.mock("../auth/AuthProvider", () => ({
-  useAuth: () => ({ signIn: mockSignIn, signUp: mockSignUp, resetPassword: mockResetPassword }),
+  useAuth: () => ({
+    signIn: mockSignIn,
+    signUp: mockSignUp,
+    resetPassword: mockResetPassword,
+    signInWithGoogle: mockSignInWithGoogle,
+  }),
 }));
 
 const longPassword = "correct horse battery";
@@ -15,6 +21,7 @@ beforeEach(() => {
   mockSignIn.mockReset().mockResolvedValue(undefined);
   mockSignUp.mockReset().mockResolvedValue(false);
   mockResetPassword.mockReset().mockResolvedValue(undefined);
+  mockSignInWithGoogle.mockReset().mockResolvedValue("signed-in");
 });
 
 describe("LoginScreen, forgot password", () => {
@@ -146,5 +153,42 @@ describe("SignupScreen", () => {
     expect(
       await screen.findByText("An account with this email already exists. Try logging in."),
     ).toBeTruthy();
+  });
+});
+
+describe.each([
+  ["LoginScreen", () => <LoginScreen onCreateAccount={jest.fn()} />],
+  ["SignupScreen", () => <SignupScreen onLogin={jest.fn()} />],
+])("%s, Continue with Google", (_name, ui) => {
+  const googleButton = () => screen.getByRole("button", { name: /Continue with Google|Opening Google/ });
+
+  it("starts Google sign-in once and shows it is opening", async () => {
+    let finish: (value: string) => void = () => {};
+    mockSignInWithGoogle.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render(ui());
+    await fireEvent.press(googleButton());
+    expect(await screen.findByRole("button", { name: "Opening Google…" })).toBeTruthy();
+    await fireEvent.press(googleButton());
+    expect(mockSignInWithGoogle).toHaveBeenCalledTimes(1);
+    finish("signed-in");
+    expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  });
+
+  it("goes back to the button without an error when cancelled", async () => {
+    mockSignInWithGoogle.mockResolvedValue("cancelled");
+    await render(ui());
+    await fireEvent.press(googleButton());
+    expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeTruthy();
+    expect(screen.queryByText(/try again|isn't available/i)).toBeNull();
+    expect(mockSignIn).not.toHaveBeenCalled();
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it("shows a useful message when Google sign-in fails", async () => {
+    mockSignInWithGoogle.mockRejectedValue({ code: "provider_disabled" });
+    await render(ui());
+    await fireEvent.press(googleButton());
+    expect(await screen.findByText("Google sign-in isn't available right now.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
   });
 });
