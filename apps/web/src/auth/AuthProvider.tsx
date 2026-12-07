@@ -10,14 +10,13 @@ import type { Session, User } from "@supabase/supabase-js";
 import {
   isSupabaseConfigured,
   requireSupabase
-} from "./lib/supabase";
+} from "../lib/supabase";
 import {
   getConfirmationRedirect,
   isEmailConfirmationLink
-} from "./lib/emailConfirmation";
-import { getPasswordResetRedirect } from "./lib/recoveryLink";
-import { unwrap } from "./lib/supabaseResult";
-import { normalizeEmail } from "./lib/validation";
+} from "../lib/emailConfirmation";
+import { getPasswordResetRedirect, normalizeEmail } from "@csc-3100-ama/shared";
+import { unwrap } from "../lib/supabaseResult";
 
 interface AuthContextValue {
   user: User | null;

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { OnboardingInput } from "@csc-3100-ama/shared";
+import type { GoalsInput, MealLogInput, OnboardingInput, Totals } from "@csc-3100-ama/shared";
 
 // Data access for user-owned tables. All calls use a user-scoped client, so RLS enforces ownership.
 
@@ -24,14 +24,6 @@ export interface ProfileInput {
   onboarding_completed?: boolean;
 }
 
-export interface GoalsInput {
-  calories?: number;
-  protein_g?: number;
-  carbs_g?: number;
-  fat_g?: number;
-  fiber_g?: number;
-}
-
 export interface PreferencesInput {
   dietary_restrictions?: string[];
   allergens?: string[];
@@ -41,20 +33,6 @@ export interface PreferencesInput {
   nutrition_priorities?: string[];
   budget_alerts_enabled?: boolean;
   theme?: "light" | "dark";
-}
-
-export interface MealLogInput {
-  meal_id?: string;
-  location_id?: string;
-  name: string;
-  location_name?: string;
-  price?: number;
-  calories?: number;
-  protein_g?: number;
-  carbs_g?: number;
-  fat_g?: number;
-  fiber_g?: number;
-  eaten_at?: string;
 }
 
 export async function getProfile(db: SupabaseClient, userId: string) {
@@ -233,15 +211,6 @@ export async function deleteMealLog(
   unwrap<unknown>(
     await db.from("meal_logs").delete().eq("user_id", userId).eq("id", logId),
   );
-}
-
-export interface Totals {
-  calories: number;
-  protein_g: number;
-  carbs_g: number;
-  fat_g: number;
-  fiber_g: number;
-  spent: number;
 }
 
 function sumLogs(logs: Row[]): Totals {

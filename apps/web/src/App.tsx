@@ -5,8 +5,8 @@ import {
   type ComponentProps
 } from "react";
 import "./App.css";
-import { useAuth } from "./auth";
-import { usePasswordRecovery } from "./passwordRecovery";
+import { useAuth } from "./auth/AuthProvider";
+import { usePasswordRecovery } from "./auth/passwordRecovery";
 import { BrandHeader } from "./components/BrandHeader";
 import { LoadingShell } from "./components/LoadingShell";
 import { Toast } from "./components/Toast";
@@ -191,7 +191,7 @@ function App() {
         <BrandHeader />
         <section className="auth-content">
           <p className="field-helper error" role="alert">
-            Supabase isn't configured. Copy
+            Supabase isn&apos;t configured. Copy
             apps/web/.env.example to apps/web/.env.local and
             fill in your project URL and publishable key.
           </p>

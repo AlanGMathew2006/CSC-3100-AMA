@@ -10,14 +10,16 @@ import { StyleSheet, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { AuthPage, IntroBlock } from "../components/AuthLayout";
 import { Field, FormMessage, LinkText, PrimaryButton } from "../components/FormFields";
+import { GoogleSignIn } from "../components/GoogleSignIn";
 import { Text } from "../components/Text";
+import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { useStyles } from "../theme";
 
-// SignupPage on the web, without the Google button (phase 4). Opening the confirmation link
-// from the phone is phase 4 too (deep links).
+// SignupPage on the web. The confirmation email link opens in the browser, not in the app.
 export function SignupScreen({ onLogin }: { onLogin: () => void }) {
   const styles = useStyles(makeStyles);
   const { signUp } = useAuth();
+  const google = useGoogleSignIn();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -106,7 +108,7 @@ export function SignupScreen({ onLogin }: { onLogin: () => void }) {
           textContentType="newPassword"
           invalid={errorField === "confirm"}
         />
-        <FormMessage error={error} />
+        <FormMessage error={error || google.error} />
       </View>
 
       {/* On the web these two are buttons that go nowhere yet; the pages don't exist. */}
@@ -119,8 +121,9 @@ export function SignupScreen({ onLogin }: { onLogin: () => void }) {
         <PrimaryButton
           label={submitting ? "Creating account…" : "Create account"}
           onPress={() => void handleSubmit()}
-          disabled={submitting}
+          disabled={submitting || google.loading}
         />
+        <GoogleSignIn onPress={() => void google.start()} loading={google.loading} />
       </View>
 
       <Text style={styles.switchCopy}>

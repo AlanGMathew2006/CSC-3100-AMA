@@ -2,6 +2,7 @@
   "expo": {
     "name": "PolyProvision",
     "slug": "polyprovision",
+    "scheme": "polyprovision",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -23,7 +24,8 @@
     },
     "plugins": [
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ]
   }
 }

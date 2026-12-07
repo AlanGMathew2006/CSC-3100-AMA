@@ -49,14 +49,14 @@ export function MenuPage({
   const [openNow, setOpenNow] = useState(false);
   const search = query.trim().toLowerCase();
 
-  const menuItems = menu?.items ?? [];
-  const locations = useMemo(() => exploreLocations(menuItems), [menu]);
-  const locationStatusList = useMemo(() => locationStatuses(menuItems), [menu]);
+  const menuItems = useMemo(() => menu?.items ?? [], [menu]);
+  const locations = useMemo(() => exploreLocations(menuItems), [menuItems]);
+  const locationStatusList = useMemo(() => locationStatuses(menuItems), [menuItems]);
   const hoursNote = unknownHoursNote(locationStatusList);
   const combos = visibleCombos(menu?.combos ?? [], openNow);
   const items = useMemo(
     () => exploreItems(menuItems, { search, filter, selection: filterSelection, openNow }),
-    [filter, filterSelection, menu, openNow, search],
+    [filter, filterSelection, menuItems, openNow, search],
   );
   const filterOptions = useMemo(() => exploreFilterOptions(filter, locations), [filter, locations]);
 

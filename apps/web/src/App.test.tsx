@@ -20,8 +20,8 @@ vi.mock("./lib/supabase", () => ({
     throw new Error("the network must not be used in App routing tests");
   },
 }));
-vi.mock("./auth", () => ({ useAuth: () => state.auth }));
-vi.mock("./passwordRecovery", () => ({ usePasswordRecovery: () => state.recovery }));
+vi.mock("./auth/AuthProvider", () => ({ useAuth: () => state.auth }));
+vi.mock("./auth/passwordRecovery", () => ({ usePasswordRecovery: () => state.recovery }));
 vi.mock("./hooks/useProfile", () => ({ useProfile: () => state.profile }));
 vi.mock("./pages/app/DashboardPage", () => ({
   DashboardPage: () => <h1>Dashboard stub</h1>,

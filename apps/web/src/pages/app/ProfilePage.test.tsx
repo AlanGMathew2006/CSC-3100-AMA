@@ -2,12 +2,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { UserPreferences } from "../../types/dashboard";
+import type { UserPreferences } from "@csc-3100-ama/shared";
 import { PREFERENCES, PROFILE } from "../../test/fixtures";
 import { ProfilePage } from "./ProfilePage";
 
 vi.mock("../../lib/api");
-vi.mock("../../auth", () => ({
+vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ user: null, signOut: vi.fn() }),
 }));
 

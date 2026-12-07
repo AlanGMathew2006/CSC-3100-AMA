@@ -1,8 +1,9 @@
+import { createApiClient } from "@csc-3100-ama/shared";
 import { API_URL } from "../config";
-import { createApiClient } from "./apiClient";
 import { requireSupabase } from "./supabase";
 
-// The app's API client, wired to the Supabase session on the device.
+// The app's API client (request and endpoint logic in packages/shared, also used by the web app),
+// wired to the Supabase session on the device.
 export const api = createApiClient({
   baseUrl: API_URL,
   async getAccessToken() {

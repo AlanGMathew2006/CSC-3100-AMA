@@ -15,7 +15,7 @@ import { DashboardPage } from "./DashboardPage";
 
 // The API layer is mocked; no network, no Supabase.
 vi.mock("../../lib/api");
-vi.mock("../../auth", () => ({
+vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ user: { email: "student@example.com", user_metadata: {} } }),
 }));
 

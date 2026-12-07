@@ -6,12 +6,12 @@ import {
   useState,
   type ReactNode
 } from "react";
-import { isSupabaseConfigured, requireSupabase } from "./lib/supabase";
-import { unwrap } from "./lib/supabaseResult";
+import { isSupabaseConfigured, requireSupabase } from "../lib/supabase";
+import { unwrap } from "../lib/supabaseResult";
 import {
   isRecoveryLink,
   PASSWORD_RESET_PATH
-} from "./lib/recoveryLink";
+} from "@csc-3100-ama/shared";
 
 interface PasswordRecoveryValue {
   // True after the user opens a password reset email link.

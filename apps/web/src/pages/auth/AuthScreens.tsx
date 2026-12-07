@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "../../auth";
+import { useAuth } from "../../auth/AuthProvider";
 import { WelcomePage } from "../WelcomePage";
 import { EmailConfirmedPage } from "./EmailConfirmedPage";
 import { LoginPage } from "./LoginPage";

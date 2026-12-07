@@ -4,16 +4,18 @@ import { StyleSheet, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { AuthPage, IntroBlock } from "../components/AuthLayout";
 import { Field, FormMessage, LinkButton, LinkText, PrimaryButton } from "../components/FormFields";
+import { GoogleSignIn } from "../components/GoogleSignIn";
 import { Text } from "../components/Text";
+import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { validateLogin, type LoginField } from "../lib/loginValidation";
 import { useStyles } from "../theme";
 
-// LoginPage on the web, without the Google button (it needs the deep-link work planned for
-// phase 4). "Forgot password?" sends the same reset email as the web; its link opens the web
-// reset page in the browser.
+// LoginPage on the web. "Forgot password?" sends the same reset email as the web; its link opens
+// the web reset page in the browser.
 export function LoginScreen({ onCreateAccount }: { onCreateAccount: () => void }) {
   const styles = useStyles(makeStyles);
   const { signIn, resetPassword } = useAuth();
+  const google = useGoogleSignIn();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -83,7 +85,7 @@ export function LoginScreen({ onCreateAccount }: { onCreateAccount: () => void }
           textContentType="password"
           invalid={flagged("password")}
         />
-        <FormMessage error={error} notice={notice} />
+        <FormMessage error={error || google.error} notice={notice} />
         <LinkButton label="Forgot password?" align="right" onPress={() => void handleForgotPassword()} />
       </View>
 
@@ -91,8 +93,9 @@ export function LoginScreen({ onCreateAccount }: { onCreateAccount: () => void }
         <PrimaryButton
           label={submitting ? "Logging in…" : "Log in"}
           onPress={() => void handleSubmit()}
-          disabled={submitting}
+          disabled={submitting || google.loading}
         />
+        <GoogleSignIn onPress={() => void google.start()} loading={google.loading} />
       </View>
 
       <Text style={styles.switchCopy}>

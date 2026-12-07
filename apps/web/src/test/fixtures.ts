@@ -2,15 +2,17 @@
 // the values are made up and are not real menu data.
 import {
   macroMatch,
+  type DashboardData,
   type MacroValues,
   type MealTargetsResponse,
   type MenuCombo,
   type MenuItem,
   type MenuOffering,
+  type Profile,
   type Recommendation,
   type RecommendationsResponse,
+  type UserPreferences,
 } from "@csc-3100-ama/shared";
-import type { DashboardData, Profile, UserPreferences } from "../types/dashboard";
 
 const offering = (
   location_id: string,

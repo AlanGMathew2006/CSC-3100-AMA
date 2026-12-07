@@ -7,10 +7,10 @@ import type { Session } from "@supabase/supabase-js";
 // refactor can be checked against them. The Supabase client module is mocked,
 // nothing touches the network. Password recovery has its own file
 // (passwordRecovery.test.tsx).
-vi.mock("./lib/supabase", async () => (await import("./test/mockSupabase")).supabaseModuleMock);
+vi.mock("../lib/supabase", async () => (await import("../test/mockSupabase")).supabaseModuleMock);
 
-import { mockAuth } from "./test/mockSupabase";
-import { AuthProvider, useAuth } from "./auth";
+import { mockAuth } from "../test/mockSupabase";
+import { AuthProvider, useAuth } from "./AuthProvider";
 
 type AuthListener = (event: string, session: Session | null) => void;
 

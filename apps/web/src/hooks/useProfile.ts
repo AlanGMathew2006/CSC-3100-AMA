@@ -1,9 +1,6 @@
-import {
-  errorMessage,
-} from "@csc-3100-ama/shared";
+import { errorMessage, type Profile } from "@csc-3100-ama/shared";
 import { useCallback, useEffect, useState } from "react";
 import { fetchProfile } from "../lib/api";
-import type { Profile } from "../types/dashboard";
 
 export function useProfile() {
   const [profile, setProfile] = useState<Profile | null>(null);

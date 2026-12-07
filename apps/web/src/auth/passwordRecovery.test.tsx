@@ -5,10 +5,10 @@ import type { Session } from "@supabase/supabase-js";
 
 // Password recovery used to live inside AuthProvider; these are the same
 // behaviors, now tested through the hook. The Supabase client module is mocked.
-vi.mock("./lib/supabase", async () => (await import("./test/mockSupabase")).supabaseModuleMock);
+vi.mock("../lib/supabase", async () => (await import("../test/mockSupabase")).supabaseModuleMock);
 
-import { mockAuth } from "./test/mockSupabase";
-import { AuthProvider, useAuth } from "./auth";
+import { mockAuth } from "../test/mockSupabase";
+import { AuthProvider, useAuth } from "./AuthProvider";
 import { PasswordRecoveryProvider, usePasswordRecovery } from "./passwordRecovery";
 
 type AuthListener = (event: string, session: Session | null) => void;

@@ -12,8 +12,7 @@ import {
   comboLog,
   buildYourOwnPicks,
   fixedComboPicks,
-  servingsLabel,
-  type ComboPick,
+  servingsLabel,
   servingLabel,
   servingStatusText,
 } from "@csc-3100-ama/shared";

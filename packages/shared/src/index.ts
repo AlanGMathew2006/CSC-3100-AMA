@@ -109,6 +109,7 @@ export interface Profile {
 }
 
 export * from "./allergens.js";
+export * from "./api-client.js";
 export * from "./avoidance.js";
 export * from "./dashboard.js";
 export * from "./dashboard-types.js";

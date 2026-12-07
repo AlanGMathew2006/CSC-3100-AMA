@@ -7,6 +7,16 @@ const path = require("path");
 const projectRoot = __dirname;
 const config = getDefaultConfig(projectRoot);
 
+// Metro watches the whole monorepo. Skip the web app's generated test output (Playwright
+// screenshots and reports): it is never part of the mobile bundle, and files OneDrive keeps
+// only in the cloud there make Metro's crawl fail with "readlink EINVAL".
+const generatedOutput = /[\\/]apps[\\/]web[\\/](test-results|playwright-report)[\\/].*/;
+const blockList = config.resolver.blockList;
+config.resolver.blockList = [
+  ...(Array.isArray(blockList) ? blockList : blockList ? [blockList] : []),
+  generatedOutput,
+];
+
 const pinned = ["react", "react-native"];
 const upstreamResolve = config.resolver.resolveRequest;
 

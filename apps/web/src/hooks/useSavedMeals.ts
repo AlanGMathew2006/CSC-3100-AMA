@@ -1,9 +1,6 @@
-import {
-  errorMessage,
-} from "@csc-3100-ama/shared";
+import { errorMessage, type SavedMeal } from "@csc-3100-ama/shared";
 import { useCallback, useEffect, useState } from "react";
 import { fetchSavedMeals, saveMeal, unsaveMeal } from "../lib/api";
-import type { SavedMeal } from "../types/dashboard";
 
 export function useSavedMeals() {
   const [meals, setMeals] = useState<SavedMeal[]>([]);
@@ -44,7 +41,7 @@ export function useSavedMeals() {
       setError(errorMessage(err));
       return null;
     }
-  }, [meals, reload]);
+  }, [meals]);
 
   return {
     meals,
