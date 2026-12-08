@@ -1724,6 +1724,128 @@ html[data-theme="dark"] {
   line-height: 1.5;
 }
 
+/* Onboarding and Profile: the Dining Dollars period and its suggested daily budget. */
+.budget-period {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The legend's own bottom margin plus the gap would double the space under it. */
+.budget-period > legend {
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.budget-period .budget-period-term {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.budget-period-note {
+  margin: -2px 0 0;
+}
+
+.budget-period select {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+
+/* Profile: the select and dates sit in the same compact boxes as Balance and Daily Target. */
+.budget-period--profile .currency-input select,
+.budget-period--profile .currency-input input[type="date"] {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #154734;
+  font: inherit;
+  font-weight: 700;
+}
+
+.currency-input--error {
+  border-color: #b5473d;
+  background: #fff5f3;
+}
+
+/* Onboarding: date inputs keep their text clear of the box edges on narrow phones. */
+.budget-period--onboarding .input-shell {
+  padding: 0 12px;
+}
+
+.budget-period--onboarding input[type="date"] {
+  min-width: 0;
+}
+
+.budget-replace,
+.budget-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #c5b783;
+  border-radius: 12px;
+  background: #faf9f5;
+  color: #24302b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.budget-replace p {
+  margin: 0;
+}
+
+.budget-replace-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.budget-replace-actions .secondary-button {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.budget-suggestion strong {
+  color: #154734;
+  font-size: 14px;
+}
+
+.budget-suggestion-note {
+  color: #68736d;
+  font-size: 11px;
+}
+
+.budget-suggestion .link-button {
+  align-self: flex-start;
+  color: #154734;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+html[data-theme="dark"] .budget-replace,
+html[data-theme="dark"] .budget-suggestion {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .budget-period--profile .currency-input select,
+html[data-theme="dark"] .budget-period--profile .currency-input input[type="date"] {
+  color: var(--dark-text);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .budget-suggestion-note {
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .budget-suggestion strong,
+html[data-theme="dark"] .budget-suggestion .link-button {
+  color: var(--dark-gold);
+}
+
 /* Dashboard: today's logged meals, with Remove for one added by mistake. */
 .todays-meals {
   display: flex;

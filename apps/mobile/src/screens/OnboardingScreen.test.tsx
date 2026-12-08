@@ -88,6 +88,10 @@ describe("OnboardingScreen", () => {
       nutrition_priorities: ["High protein"],
       dietary_restrictions: ["Vegetarian"],
       preferred_location_ids: ["loc-1"],
+      // No Dining Dollars period chosen (it's optional).
+      budget_term_id: null,
+      budget_start_date: null,
+      budget_end_date: null,
     });
     // Nothing to save through the preferences endpoint.
     expect(mockedApi.updatePreferences).not.toHaveBeenCalled();

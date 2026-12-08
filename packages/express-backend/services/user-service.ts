@@ -26,6 +26,9 @@ export interface ProfileInput {
   dining_dollars_balance?: number;
   daily_spending_target?: number;
   onboarding_completed?: boolean;
+  budget_term_id?: string | null;
+  budget_start_date?: string | null;
+  budget_end_date?: string | null;
 }
 
 export interface PreferencesInput {
@@ -55,6 +58,10 @@ export async function updateProfile(
     dining_dollars_balance: fields.dining_dollars_balance,
     daily_spending_target: fields.daily_spending_target,
     onboarding_completed: fields.onboarding_completed,
+    // Validated together by the route (budgetPeriodProblem); null clears the period.
+    budget_term_id: fields.budget_term_id,
+    budget_start_date: fields.budget_start_date,
+    budget_end_date: fields.budget_end_date,
   };
   return unwrap<Row>(
     await db
@@ -109,6 +116,9 @@ export async function completeOnboarding(
       p_nutrition_priorities: fields.nutrition_priorities ?? [],
       p_dietary_restrictions: fields.dietary_restrictions ?? [],
       p_preferred_location_ids: fields.preferred_location_ids ?? [],
+      p_budget_term_id: fields.budget_term_id ?? null,
+      p_budget_start_date: fields.budget_start_date ?? null,
+      p_budget_end_date: fields.budget_end_date ?? null,
     }),
   );
 }

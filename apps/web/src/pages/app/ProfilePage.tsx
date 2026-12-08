@@ -1,7 +1,13 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import {
+  budgetPeriodInput,
+  budgetPeriodValues,
   changedGoals,
   changedMoney,
+  chargedToday,
+  localIsoDate,
+  sameBudgetPeriod,
+  validateBudgetPeriod,
   DIETARY_OPTIONS,
   displayName,
   EMPTY_PREFERENCES,
@@ -20,8 +26,10 @@ import { useAuth } from "../../auth/AuthProvider";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
 import { BrandHeader } from "../../components/BrandHeader";
+import { BudgetPeriodFields, BudgetSuggestion } from "../../components/BudgetPeriodFields";
 import {
   fetchGoals,
+  fetchMealLogs,
   fetchPreferences,
   fetchProfile,
   saveGoals,
@@ -53,6 +61,12 @@ export function ProfilePage({
   // Nutrition targets: the same user_goals row onboarding saved.
   const [loadedGoals, setLoadedGoals] = useState(() => goalValues(null));
   const [goals, setGoals] = useState(loadedGoals);
+  // The Dining Dollars period: the saved term id and the student's own dates.
+  const [loadedPeriod, setLoadedPeriod] = useState(() => budgetPeriodValues(profile));
+  const [period, setPeriod] = useState(loadedPeriod);
+  const [periodErrorField, setPeriodErrorField] = useState<"term" | "start" | "end" | null>(null);
+  // Dining Dollars charged today, added back so today's suggestion doesn't drop as meals are logged.
+  const [spentToday, setSpentToday] = useState(0);
   const [loading, setLoading] = useState(true);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -76,6 +90,9 @@ export function ProfilePage({
           setLoadedMoney(money);
           setBalance(money.balance);
           setTarget(money.target);
+          const savedPeriod = budgetPeriodValues(current);
+          setLoadedPeriod(savedPeriod);
+          setPeriod(savedPeriod);
         }
       })
       .catch((err: unknown) => {
@@ -84,6 +101,14 @@ export function ProfilePage({
       .finally(() => {
         if (active) setLoading(false);
       });
+    // Only for the suggestion; without it today's charges just aren't added back.
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    void fetchMealLogs(midnight.toISOString())
+      .then((logs) => {
+        if (active) setSpentToday(chargedToday(logs));
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -105,8 +130,10 @@ export function ProfilePage({
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
+    if (saving) return;
     setError("");
     setNotice("");
+    setPeriodErrorField(null);
     const moneyError = validateProfileMoney(balance, target, loadedMoney);
     if (moneyError) {
       setError(moneyError);
@@ -117,17 +144,28 @@ export function ProfilePage({
       setError(goalError.message);
       return;
     }
-    const money = changedMoney(loadedMoney, { balance, target });
+    const periodChanged = !sameBudgetPeriod(loadedPeriod, period);
+    const periodIssue = periodChanged ? validateBudgetPeriod(period) : null;
+    if (periodIssue) {
+      setPeriodErrorField(periodIssue.field);
+      setError(periodIssue.message);
+      return;
+    }
+    const profileChanges = {
+      ...changedMoney(loadedMoney, { balance, target }),
+      ...(periodChanged ? budgetPeriodInput(period) : {}),
+    };
     const goalChanges = changedGoals(loadedGoals, goals);
     setSaving(true);
     try {
       await Promise.all([
-        Object.keys(money).length > 0 ? updateProfile(money) : null,
+        Object.keys(profileChanges).length > 0 ? updateProfile(profileChanges) : null,
         Object.keys(goalChanges).length > 0 ? saveGoals(goalChanges) : null,
         updatePreferences(preferences),
       ]);
       setLoadedMoney({ balance, target });
       setLoadedGoals(goals);
+      setLoadedPeriod(period);
       setNotice("Preferences saved.");
       onProfileChanged();
     } catch (err) {
@@ -165,6 +203,13 @@ export function ProfilePage({
           <p className="field-helper success" role="status">Loading preferences…</p>
         ) : (
           <form className="profile-form" onSubmit={handleSave}>
+            <BudgetPeriodFields
+              values={period}
+              onChange={setPeriod}
+              today={localIsoDate(new Date())}
+              variant="profile"
+              invalidField={periodErrorField}
+            />
             <div className="profile-metrics">
               <label>
                 Balance
@@ -179,6 +224,14 @@ export function ProfilePage({
                 </span>
               </label>
             </div>
+            <BudgetSuggestion
+              values={period}
+              balance={balance}
+              target={target}
+              onUseSuggestion={setTarget}
+              today={localIsoDate(new Date())}
+              spentToday={spentToday}
+            />
 
             <fieldset className="choice-group">
               <legend>Nutrition targets</legend>

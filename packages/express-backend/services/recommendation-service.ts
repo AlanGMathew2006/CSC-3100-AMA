@@ -102,23 +102,29 @@ export interface ObjectiveWeights {
   under: Record<Macro, number>;
   over: Record<Macro, number>;
   lambda: number; // weight of cost / budget
+  overBudget: number; // weight of spending past today's daily target / that target
 }
 
-// Defaults wu = wo = 1 and lambda = 0.1; nutrition_priorities from onboarding adjust them.
+// Defaults wu = wo = 1, lambda = 0.1 and overBudget = 1 (going a whole daily target over weighs as
+// much as missing a macro entirely); nutrition_priorities from onboarding adjust them.
 export function objectiveWeights(priorities: string[]): ObjectiveWeights {
   const ones = () =>
     Object.fromEntries(MACROS.map((m) => [m, 1])) as Record<Macro, number>;
   const weights: ObjectiveWeights = {
     under: ones(),
     over: ones(),
-    lambda: 0.1
+    lambda: 0.1,
+    overBudget: 1
   };
   if (priorities.includes("High protein")) {
     weights.under.protein_g = 3;
     weights.over.protein_g = 0.2;
   }
   if (priorities.includes("Lower calorie")) weights.over.calories = 3;
-  if (priorities.includes("Budget-friendly")) weights.lambda = 0.5;
+  if (priorities.includes("Budget-friendly")) {
+    weights.lambda = 0.5;
+    weights.overBudget = 3;
+  }
   // "Balanced" keeps the defaults.
   return weights;
 }
@@ -185,8 +191,14 @@ export interface ModelInput {
   combos: ComboOption[];
   fixedCombos?: FixedComboOption[];
   targets: MacroValues;
+  // Hard limit on the meal's cost: the tracked Dining Dollars balance.
   budget: number;
   weights: ObjectiveWeights;
+  // What the cost term divides by (default `budget`).
+  costScale?: number;
+  // Today's daily target, as a soft limit: `left` is the target minus what was spent today (may be
+  // 0 or less); spending past it is penalized per `scale` (the daily target) but still allowed.
+  daily?: { left: number; scale: number } | null;
 }
 
 export type ModelVariable =
@@ -308,10 +320,18 @@ export function buildModel(input: ModelInput): BuiltModel | null {
     ...combos.map((o, i): [number, string] => [o.price, y[i] as string]),
     ...fixedCombos.map((o, i): [number, string] => [o.price, w[i] as string])
   ];
+  const costScale = input.costScale ?? budget;
   for (const [price, name] of costTerms) {
-    objective.push([(input.weights.lambda * price) / budget, name]);
+    objective.push([(input.weights.lambda * price) / costScale, name]);
   }
   constraints.push(`budget: ${linear(costTerms)} <= ${num(budget)}`);
+  // Spending past today's target ranks a meal lower instead of hiding it.
+  if (input.daily) {
+    objective.push([input.weights.overBudget / Math.max(input.daily.scale, 1), "over_budget"]);
+    constraints.push(
+      `daily_budget: ${linear([...costTerms, [-1, "over_budget"]])} <= ${num(input.daily.left)}`
+    );
+  }
 
   // At most one combo of any kind per meal.
   if (y.length || w.length) {
@@ -583,7 +603,9 @@ export function explain(
   const spend =
     left > 0
       ? `stays ${money(left)} under today's budget`
-      : "uses the rest of today's budget";
+      : left === 0
+        ? "uses the rest of today's budget"
+        : `is ${money(-left)} over today's budget`;
   return `${nutrition} and ${spend}.`;
 }
 
@@ -691,6 +713,7 @@ function toRecommendation(
     targets,
     macro_match: match,
     explanation: explain(match, total, budget, priorities),
+    over_budget_by: Math.max(round(total - budget, 2), 0),
     objective: solution.objective
   };
 }
@@ -709,7 +732,22 @@ export async function recommend(
     reason,
     skipped
   });
-  if (base.budget <= 0) return empty("over_daily_budget");
+  // The tracked balance is a hard limit; today's daily target only ranks (see buildModel).
+  const balance = Number(data.profile?.dining_dollars_balance ?? 0);
+  if (balance <= 0) return empty("no_balance");
+  const dailyTarget =
+    data.profile?.daily_spending_target == null
+      ? null
+      : Number(data.profile.daily_spending_target);
+  const dailyLeft =
+    dailyTarget == null ? null : round(dailyTarget - base.spent_today, 2);
+  // Kept as before while money is left today; past the target, cost is scaled by the target.
+  const costScale =
+    base.budget > 0 ? base.budget : Math.max(dailyTarget ?? balance, 1);
+  // "Today's budget" in explanations: min(balance, what's left of the target) as before, or what's
+  // left of the target (0 or less) once it's used up, so a meal past it reads "$X over".
+  const shownBudget =
+    dailyLeft == null ? balance : dailyLeft > 0 ? Math.min(balance, dailyLeft) : dailyLeft;
 
   const prefs = data.preferences ?? {};
   const priorities = prefs.nutrition_priorities ?? [];
@@ -816,7 +854,12 @@ export async function recommend(
       combos,
       fixedCombos,
       targets: base.targets,
-      budget: base.budget,
+      budget: balance,
+      costScale,
+      daily:
+        dailyTarget == null || dailyLeft == null
+          ? null
+          : { left: dailyLeft, scale: dailyTarget },
       weights
     });
     if (!model) {
@@ -834,7 +877,7 @@ export async function recommend(
       continue;
     }
     recommendations.push(
-      toRecommendation(location, model, solution, base.targets, base.budget, priorities)
+      toRecommendation(location, model, solution, base.targets, shownBudget, priorities)
     );
   }
 

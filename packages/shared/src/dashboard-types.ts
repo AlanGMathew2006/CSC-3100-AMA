@@ -51,6 +51,9 @@ export interface ProfileInput {
   dining_dollars_balance?: number;
   daily_spending_target?: number;
   onboarding_completed?: boolean;
+  budget_term_id?: string | null;
+  budget_start_date?: string | null;
+  budget_end_date?: string | null;
 }
 
 export interface GoalsInput {

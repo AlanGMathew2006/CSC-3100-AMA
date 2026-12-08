@@ -290,14 +290,19 @@ test("returns targets, budget and up to `limit` recommendations with explanation
   assert.deepEqual(objectives, [...objectives].sort((a, b) => a - b));
 });
 
-test("the budget is never exceeded", async () => {
+test("the balance is never exceeded; going past today's target is labeled, not hidden", async () => {
   for (const spent of [0, 10, 15.6, 18, 21.5, 24]) {
     const result = await recommend(
       data({ todayLogs: [{ price: spent, calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }] }),
       { at: NOON_WED, limit: 10 }
     );
+    assert.ok(result.recommendations.length > 0, `spent ${spent}`);
+    const left = Math.round((25 - spent) * 100) / 100; // daily target 25
     for (const rec of result.recommendations) {
-      assert.ok(rec.total_price <= result.budget + 1e-9, `${rec.total_price} > ${result.budget}`);
+      assert.ok(rec.total_price <= 100 + 1e-9, `${rec.total_price} > balance 100`);
+      const over = Math.max(Math.round((rec.total_price - left) * 100) / 100, 0);
+      assert.equal(rec.over_budget_by, over, `spent ${spent}, ${rec.total_price}`);
+      if (over > 0) assert.match(rec.explanation, /is \$\d+\.\d\d over today's budget\.$/);
       const itemsCost = rec.items.reduce((sum, i) => sum + (i.unit_price ?? 0) * i.quantity, 0);
       assert.equal(Math.round((itemsCost + (rec.combo?.price ?? 0)) * 100) / 100, rec.total_price);
     }
@@ -373,14 +378,76 @@ test("the same inputs give the same output, regardless of input order", async ()
   assert.deepEqual(shuffled, first);
 });
 
-test("no budget left returns an empty result with reason over_daily_budget", async () => {
+test("with today's target used up, meals still show, each labeled with how far over it goes", async () => {
   const result = await recommend(
     data({ todayLogs: [{ price: 25, calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }] }),
     { at: NOON_WED }
   );
-  assert.equal(result.reason, "over_daily_budget");
-  assert.deepEqual(result.recommendations, []);
+  assert.equal(result.reason, null);
   assert.equal(result.budget, 0);
+  assert.ok(result.recommendations.length > 0);
+  for (const rec of result.recommendations) {
+    assert.equal(rec.over_budget_by, rec.total_price);
+    assert.ok(rec.explanation.endsWith(`is $${rec.total_price.toFixed(2)} over today's budget.`));
+  }
+});
+
+test("a $0 tracked balance returns an empty result with reason no_balance", async () => {
+  for (const profile of [{ dining_dollars_balance: 0, daily_spending_target: 25 }, null]) {
+    const result = await recommend(data({ profile }), { at: NOON_WED });
+    assert.equal(result.reason, "no_balance");
+    assert.deepEqual(result.recommendations, []);
+  }
+});
+
+test("the balance stays a hard limit even when the daily target is larger", async () => {
+  const result = await recommend(
+    data({ profile: { dining_dollars_balance: 6, daily_spending_target: 25 } }),
+    { at: NOON_WED, limit: 10 }
+  );
+  for (const rec of result.recommendations) {
+    assert.ok(rec.total_price <= 6 + 1e-9);
+    assert.equal(rec.over_budget_by, 0);
+  }
+});
+
+test("meals within today's target rank ahead of a closer nutrition fit that goes over it", async () => {
+  // Same location, two mains: an exact fit for $12 and a slightly worse fit for $4. With $5 of the
+  // target left, going $7 over outweighs the small nutrition gap; with $20 left, the exact fit wins.
+  const fit = item("fit", "Subway", [750, 40, 95, 25], { price: 12, locationId: "loc-sub" });
+  const cheap = item("cheap", "Subway", [700, 36, 88, 23], { price: 4, locationId: "loc-sub" });
+  const run = (spent: number) =>
+    recommend(
+      data({
+        locations: [location("loc-sub", "Subway", allDay)],
+        menu: { items: [fit, cheap], combos: [] },
+        todayLogs: [{ price: spent, calories: 500, protein_g: 20, carbs_g: 60, fat_g: 20 }]
+      }),
+      { at: NOON_WED, limit: 1, mealsRemaining: 2 }
+    );
+  const tight = (await run(20)).recommendations[0];
+  assert.deepEqual(tight?.items.map((i) => i.meal_id), ["cheap"]);
+  assert.equal(tight?.over_budget_by, 0);
+  const roomy = (await run(5)).recommendations[0];
+  assert.deepEqual(roomy?.items.map((i) => i.meal_id), ["fit"]);
+});
+
+test("buildModel adds today's target as a penalized soft limit next to the hard balance limit", () => {
+  const model = buildModel({
+    standalone: [{ id: "b", name: "B", price: 4, nutrition: nutrition(400, 20, 40, 10), role: "main" }],
+    components: [],
+    combos: [],
+    targets: { calories: 800 },
+    budget: 50,
+    costScale: 10,
+    daily: { left: -2, scale: 20 },
+    weights: objectiveWeights([])
+  });
+  const lines = model!.lp.split("\n");
+  assert.equal(lines[1], " obj: 0.00125 under_calories + 0.00125 over_calories + 0.04 x0 + 0.05 over_budget");
+  assert.ok(lines.includes(" budget: 4 x0 <= 50"));
+  assert.ok(lines.includes(" daily_budget: 4 x0 - 1 over_budget <= -2"));
+  assert.equal(objectiveWeights(["Budget-friendly"]).overBudget, 3);
 });
 
 test("when nothing fits the budget, every location is skipped and the reason says why", async () => {
@@ -686,7 +753,7 @@ test("a fixed combo's slots use up the side and drink, so no extra side or drink
       { at: NOON_WED, limit: 1, mealsRemaining: 1 }
     );
     for (const rec of result.recommendations) {
-      assert.ok(rec.total_price <= result.budget + 1e-9);
+      assert.ok(rec.total_price <= 100 + 1e-9); // the balance
       const sides = rec.items.filter((i) => i.meal_role === "side").length;
       const drinks = rec.items.filter((i) => i.meal_role === "drink").length;
       assert.ok(sides <= 1 && drinks <= 1, JSON.stringify(rec.items));
@@ -814,4 +881,30 @@ test("fixed combos give the same output for the same or reordered inputs", async
     { at: NOON_WED, limit: 10 }
   );
   assert.deepEqual(second, first);
+});
+
+test("each request uses the latest saved target, balance and today's spending", async () => {
+  const fit = item("fit", "Subway", [750, 40, 95, 25], { price: 12, locationId: "loc-sub" });
+  const cheap = item("cheap", "Subway", [700, 36, 88, 23], { price: 4, locationId: "loc-sub" });
+  const run = (profile: RecommendationData["profile"], spent: number) =>
+    recommend(
+      data({
+        profile,
+        locations: [location("loc-sub", "Subway", allDay)],
+        menu: { items: [fit, cheap], combos: [] },
+        todayLogs: [{ price: spent, calories: 500, protein_g: 20, carbs_g: 60, fat_g: 20 }]
+      }),
+      { at: NOON_WED, limit: 1, mealsRemaining: 2 }
+    );
+  const pick = async (profile: RecommendationData["profile"], spent: number) =>
+    (await run(profile, spent)).recommendations[0]?.items.map((i) => i.meal_id);
+
+  assert.deepEqual(await pick({ dining_dollars_balance: 100, daily_spending_target: 30 }, 5), ["fit"]);
+  // A lower daily target, then more spending today, then a smaller balance each change the pick.
+  assert.deepEqual(await pick({ dining_dollars_balance: 100, daily_spending_target: 10 }, 5), ["cheap"]);
+  assert.deepEqual(await pick({ dining_dollars_balance: 100, daily_spending_target: 30 }, 25), ["cheap"]);
+  assert.deepEqual(await pick({ dining_dollars_balance: 8, daily_spending_target: null }, 5), ["cheap"]);
+  // With no target, nothing is ever labeled over budget.
+  const noTarget = await run({ dining_dollars_balance: 100, daily_spending_target: null }, 50);
+  assert.equal(noTarget.recommendations[0]?.over_budget_by, 0);
 });

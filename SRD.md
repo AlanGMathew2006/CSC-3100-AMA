@@ -332,7 +332,7 @@ All persistent data is stored in Supabase (PostgreSQL, with Supabase Auth for ac
 
 |TABLE|WHAT IT STORES|
 |---|---|
-|`profiles`|One row per student (same id as `auth.users`): display name, Dining Dollar balance, daily spending target, whether onboarding is done. A profile is only created when onboarding is submitted.|
+|`profiles`|One row per student (same id as `auth.users`): display name, Dining Dollar balance, daily spending target, whether onboarding is done, and the optional Dining Dollars period (`budget_term_id`, a Cal Poly term id or `custom`, with the student's own `budget_start_date` and `budget_end_date`). A profile is only created when onboarding is submitted.|
 |`user_goals`|Calorie, protein, carbohydrate and fat targets. The `fiber_g` column is kept but no longer used.|
 |`user_preferences`|Dietary restrictions, allergens, cuisine preferences, preferred location ids, excluded foods, nutrition priorities, budget alerts on/off, theme.|
 |`meal_logs`|Meals the student logged, with a snapshot of the name, location, price and nutrition at that time, and when it was eaten. `dining_dollars_charged` is what logging it took off the balance (at most the balance, and 0 at a location that doesn't take Dining Dollars; NULL for logs made before charges were recorded). A removed log keeps its row with `deleted_at` set. Students read and add their own logs; removing one goes through the `delete_meal_log` function, which refunds the charge once, in the same transaction.|

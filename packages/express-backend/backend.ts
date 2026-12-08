@@ -7,6 +7,7 @@ import express, {
 } from "express";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pathToFileURL } from "node:url";
+import { budgetPeriodProblem } from "@csc-3100-ama/shared";
 import { toErrorResponse } from "./services/http-error.js";
 import { verifySupabaseToken, type AuthenticatedUser } from "./services/supabase.js";
 import * as menu from "./services/menu-service.js";
@@ -117,6 +118,16 @@ const validate =
     next();
   };
 
+// The Dining Dollars period fields: all three or none, real dates in order (budget-period.ts).
+const validateBudgetPeriod: RequestHandler = (req, res, next) => {
+  const problem = budgetPeriodProblem(req.body);
+  if (problem) {
+    res.status(400).json({ error: problem });
+    return;
+  }
+  next();
+};
+
 const validateIntegers =
   (keys: string[]): RequestHandler =>
   (req, res, next) => {
@@ -183,6 +194,7 @@ app.get("/api/profile", handle((req) => svc.getProfile(req.db, req.userId)));
 app.patch(
   "/api/profile",
   validate(PROFILE_KEYS),
+  validateBudgetPeriod,
   handle((req) => svc.updateProfile(req.db, req.userId, req.body)),
 );
 
@@ -203,6 +215,7 @@ app.post(
     "dietary_restrictions",
     "preferred_location_ids",
   ]),
+  validateBudgetPeriod,
   handle((req, res) => {
     const missing = ONBOARDING_KEYS.find(
       (key) => typeof req.body?.[key] !== "number",

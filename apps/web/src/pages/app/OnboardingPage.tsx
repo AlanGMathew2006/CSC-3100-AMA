@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   ALLERGEN_SAVE_FAILED_MESSAGE,
+  budgetPeriodInput,
   DEFAULT_ONBOARDING_VALUES,
+  EMPTY_BUDGET_PERIOD,
+  localIsoDate,
+  validateBudgetPeriod,
   DIETARY_OPTIONS,
   errorMessage,
   HALAL_FRIENDLY_NOTE,
@@ -14,6 +18,7 @@ import {
   type OnboardingValues,
 } from "@csc-3100-ama/shared";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
+import { BudgetPeriodFields, BudgetSuggestion } from "../../components/BudgetPeriodFields";
 import { BrandHeader } from "../../components/BrandHeader";
 import { Field, FormMessage } from "../../components/FormFields";
 import { completeOnboarding, fetchLocations, updatePreferences } from "../../lib/api";
@@ -34,6 +39,9 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const [preferredLocations, setPreferredLocations] = useState<string[]>([]);
   const [allergens, setAllergens] = useState<string[]>([]);
   const [excludedFoods, setExcludedFoods] = useState<string[]>([]);
+  // Optional: a term or custom dates for the suggested daily budget.
+  const [period, setPeriod] = useState(EMPTY_BUDGET_PERIOD);
+  const [periodErrorField, setPeriodErrorField] = useState<"term" | "start" | "end" | null>(null);
 
   const loadLocations = useCallback(() => {
     setLocationError("");
@@ -51,6 +59,7 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
     event.preventDefault();
     setError("");
     setErrorField(null);
+    setPeriodErrorField(null);
 
     const issue = validateOnboarding(values);
     if (issue) {
@@ -58,12 +67,19 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
       setError(issue.message);
       return;
     }
+    const periodIssue = validateBudgetPeriod(period);
+    if (periodIssue) {
+      setPeriodErrorField(periodIssue.field);
+      setError(periodIssue.message);
+      return;
+    }
 
     setSubmitting(true);
     try {
-      await completeOnboarding(
-        onboardingInput(values, { nutritionPriorities, dietaryRestrictions, preferredLocations }),
-      );
+      await completeOnboarding({
+        ...onboardingInput(values, { nutritionPriorities, dietaryRestrictions, preferredLocations }),
+        ...budgetPeriodInput(period),
+      });
       // The onboarding endpoint doesn't take these, so they go through the preferences endpoint.
       if (allergens.length > 0 || excludedFoods.length > 0) {
         try {
@@ -109,10 +125,24 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps) {
 
         <div className="onboarding-form">
           <p className="section-header">Enter your plan metrics</p>
+          <BudgetPeriodFields
+            values={period}
+            onChange={setPeriod}
+            today={localIsoDate(new Date())}
+            invalidField={periodErrorField}
+          />
           <div className="metric-input-grid">
             <Field label="Dining Dollar Balance" value={values.balance} onChange={set("balance")} inputMode="decimal" prefix="$" invalid={errorField === "balance"} />
             <Field label="Daily Spending Target" value={values.target} onChange={set("target")} inputMode="decimal" prefix="$" invalid={errorField === "target"} />
           </div>
+
+          <BudgetSuggestion
+            values={period}
+            balance={values.balance}
+            target={values.target}
+            onUseSuggestion={set("target")}
+            today={localIsoDate(new Date())}
+          />
 
           <details className="goals-details">
             <summary>Adjust daily nutrition targets</summary>

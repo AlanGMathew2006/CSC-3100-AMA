@@ -20,6 +20,7 @@ function renderProfile() {
 }
 
 beforeEach(() => {
+  mocked.fetchMealLogs.mockResolvedValue([]);
   mocked.fetchPreferences.mockResolvedValue(PREFERENCES);
   mocked.updatePreferences.mockResolvedValue(PREFERENCES);
   mocked.updateProfile.mockResolvedValue(PROFILE);

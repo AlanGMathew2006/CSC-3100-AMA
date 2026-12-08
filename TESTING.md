@@ -133,6 +133,14 @@ local stack, skip the stub and run the test with
 `psql "$(supabase status -o env | grep DB_URL | cut -d= -f2-)"`.
 The script prints `meal_log_refunds: all checks passed`.
 
+`tests/budget_period.test.sql` checks
+`migrations/20261208000000_budget_period.sql` the same way
+(run it after the other one, on the same database): onboarding
+saves the term and dates, old 9-argument onboarding calls still
+work, partial, reversed or out-of-range periods are refused, and
+another student can't change them. It prints
+`budget_period: all checks passed`.
+
 ## Known limitations and future tests
 
 Backend system tests use mocked data-access responses and do not
