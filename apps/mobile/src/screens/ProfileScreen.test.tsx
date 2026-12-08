@@ -10,6 +10,8 @@ jest.mock("../lib/api", () => ({
   api: {
     fetchPreferences: jest.fn(),
     fetchProfile: jest.fn(),
+    fetchGoals: jest.fn(),
+    saveGoals: jest.fn(),
     updatePreferences: jest.fn(),
     updateProfile: jest.fn(),
   },
@@ -50,7 +52,11 @@ beforeEach(() => {
   mocked.fetchProfile.mockReset().mockResolvedValue(PROFILE);
   mocked.updatePreferences.mockReset().mockResolvedValue(PREFERENCES);
   mocked.updateProfile.mockReset().mockResolvedValue(PROFILE);
+  mocked.fetchGoals.mockReset().mockResolvedValue(GOALS);
+  mocked.saveGoals.mockReset().mockResolvedValue(GOALS);
 });
+
+const GOALS = { calories: 2000, protein_g: 100, carbs_g: 250, fat_g: 70 };
 
 describe("ProfileScreen", () => {
   it("shows the profile summary and the saved preferences", async () => {
@@ -169,5 +175,79 @@ describe("ProfileScreen", () => {
     mockSignOut.mockRejectedValue(new Error("Couldn't sign out. Try again."));
     await fireEvent.press(screen.getByRole("button", { name: "Log out" }));
     expect(await screen.findByText("Couldn't sign out. Try again.")).toBeTruthy();
+  });
+});
+
+describe("ProfileScreen nutrition targets", () => {
+  const field = (name: string) => screen.findByLabelText(`Daily ${name} target`);
+
+  it("shows the saved targets", async () => {
+    await renderProfile();
+    expect((await field("calories")).props.value).toBe("2000");
+    expect((await field("protein")).props.value).toBe("100");
+    expect((await field("carbs")).props.value).toBe("250");
+    expect((await field("fat")).props.value).toBe("70");
+  });
+
+  it("saves only the edited targets and reloads them, then tells the app", async () => {
+    const { onProfileChanged } = await renderProfile();
+    await fireEvent.changeText(await field("calories"), "1800");
+    mocked.fetchGoals.mockResolvedValue({ ...GOALS, calories: 1800 });
+    await save();
+    await waitFor(() => expect(mocked.saveGoals).toHaveBeenCalledWith({ calories: 1800 }));
+    expect(await screen.findByText("Preferences saved.")).toBeTruthy();
+    expect(onProfileChanged).toHaveBeenCalledTimes(1);
+    expect(mocked.fetchGoals).toHaveBeenCalledTimes(2);
+    expect((await field("calories")).props.value).toBe("1800");
+  });
+
+  it("doesn't write the targets when only preferences change", async () => {
+    await renderProfile();
+    await field("calories");
+    await save();
+    await waitFor(() => expect(mocked.updatePreferences).toHaveBeenCalled());
+    expect(mocked.saveGoals).not.toHaveBeenCalled();
+  });
+
+  it("asks for whole numbers of 0 or more and saves nothing", async () => {
+    await renderProfile();
+    await fireEvent.changeText(await field("protein"), "120.5");
+    await save();
+    expect(await screen.findByText("Enter whole numbers for your nutrition goals.")).toBeTruthy();
+    await fireEvent.changeText(await field("protein"), "");
+    await save();
+    expect(await screen.findByText("Enter a number of 0 or more for each nutrition target.")).toBeTruthy();
+    expect(mocked.saveGoals).not.toHaveBeenCalled();
+    expect(mocked.updatePreferences).not.toHaveBeenCalled();
+  });
+
+  it("lets a user with no saved targets keep them empty", async () => {
+    mocked.fetchGoals.mockResolvedValue(null);
+    await renderProfile();
+    expect((await field("fat")).props.value).toBe("");
+    await save();
+    expect(await screen.findByText("Preferences saved.")).toBeTruthy();
+    expect(mocked.saveGoals).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProfileScreen Dining Dollars validation", () => {
+  it("rejects a cleared daily target instead of saving $0", async () => {
+    mocked.fetchProfile.mockResolvedValue({ ...PROFILE, daily_spending_target: 20 });
+    await renderProfile();
+    await waitFor(() => expect(screen.getByLabelText("Daily Target").props.value).toBe("20"));
+    await fireEvent.changeText(screen.getByLabelText("Daily Target"), "");
+    await save();
+    expect(await screen.findByText("Enter a valid non-negative daily target.")).toBeTruthy();
+    expect(mocked.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("still saves for a profile that never had a daily target", async () => {
+    mocked.fetchProfile.mockResolvedValue({ ...PROFILE, daily_spending_target: null });
+    await renderProfile();
+    await waitFor(() => expect(screen.getByLabelText("Daily Target").props.value).toBe(""));
+    await save();
+    expect(await screen.findByText("Preferences saved.")).toBeTruthy();
+    expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
 });

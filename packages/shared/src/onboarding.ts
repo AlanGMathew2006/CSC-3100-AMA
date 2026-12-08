@@ -1,5 +1,6 @@
 import type { OnboardingInput } from "./index.js";
-import type { UserPreferences } from "./dashboard-types.js";
+import type { Goals, GoalsInput, UserPreferences } from "./dashboard-types.js";
+import type { MoneyFields } from "./profile-money.js";
 
 // Onboarding and Profile form rules shared by the web and mobile apps.
 
@@ -84,14 +85,74 @@ export function onboardingInput(
 }
 
 // The Profile page's money fields; returns the error to show, or null. Both stay as typed text.
-export function validateProfileMoney(balance: string, target: string): string | null {
-  const balanceValue = Number(balance);
-  const targetValue = Number(target);
-  if (!Number.isFinite(balanceValue) || balanceValue < 0) {
+// A blank field is invalid (it would otherwise be saved as $0). With `loaded`, only the fields the
+// student changed are checked, so a profile that never had a daily target can still save.
+export function validateProfileMoney(
+  balance: string,
+  target: string,
+  loaded?: MoneyFields,
+): string | null {
+  const check = (value: string, before: string | undefined) =>
+    value === before || isValid(value);
+  if (!check(balance, loaded?.balance)) {
     return "Enter a valid non-negative Dining Dollars balance.";
   }
-  if (!Number.isFinite(targetValue) || targetValue < 0) {
+  if (!check(target, loaded?.target)) {
     return "Enter a valid non-negative daily target.";
   }
   return null;
+}
+
+// ---------- Nutrition targets on the Profile page ----------
+// The same user_goals row onboarding saves (PUT /api/goals); the recommender reads it on every
+// request, so a saved change is used by the next recommendation.
+
+export const GOAL_FIELDS = ["calories", "protein", "carbs", "fat"] as const;
+export type GoalFieldName = (typeof GOAL_FIELDS)[number];
+export type GoalValues = Record<GoalFieldName, string>;
+
+const GOAL_COLUMNS = {
+  calories: "calories",
+  protein: "protein_g",
+  carbs: "carbs_g",
+  fat: "fat_g",
+} as const satisfies Record<GoalFieldName, keyof GoalsInput>;
+
+// The saved goals as form text; a goal that was never set is an empty field.
+export function goalValues(goals: Partial<Goals> | null | undefined): GoalValues {
+  const text = (value: number | null | undefined) => (value == null ? "" : String(value));
+  return {
+    calories: text(goals?.calories),
+    protein: text(goals?.protein_g),
+    carbs: text(goals?.carbs_g),
+    fat: text(goals?.fat_g),
+  };
+}
+
+const changedGoalFields = (loaded: GoalValues, edited: GoalValues) =>
+  GOAL_FIELDS.filter((name) => edited[name] !== loaded[name]);
+
+// The first problem among the goals the student changed, or null. The rules match onboarding:
+// whole numbers of 0 or more. A goal that was never set and is still blank is left alone.
+export function validateGoalEdits(
+  loaded: GoalValues,
+  edited: GoalValues,
+): { field: GoalFieldName; message: string } | null {
+  const changed = changedGoalFields(loaded, edited);
+  const invalid = changed.find((name) => !isValid(edited[name]));
+  if (invalid) {
+    return { field: invalid, message: "Enter a number of 0 or more for each nutrition target." };
+  }
+  const fractional = changed.find((name) => !Number.isInteger(toNumber(edited[name])));
+  if (fractional) {
+    return { field: fractional, message: "Enter whole numbers for your nutrition goals." };
+  }
+  return null;
+}
+
+// Only the goals the student changed, as numbers for PUT /api/goals ({} when nothing changed).
+export function changedGoals(loaded: GoalValues, edited: GoalValues): GoalsInput {
+  return Object.fromEntries(
+    changedGoalFields(loaded, edited).map((name) => [GOAL_COLUMNS[name], toNumber(edited[name])]),
+  );
 }

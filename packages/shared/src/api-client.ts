@@ -5,7 +5,9 @@
 import type {
   DashboardData,
   DiningLocation,
+  Goals,
   GoalsInput,
+  MealLog,
   MealLogInput,
   ProfileInput,
   SavedMeal,
@@ -84,11 +86,15 @@ export function createApiClient(deps: ApiDeps) {
   return {
     fetchDashboard: () => request<DashboardData>(`/api/dashboard${dashboardQuery()}`),
     fetchMealLogs: (from?: string) =>
-      request<MealLogInput[]>(`/api/meal-logs${from ? `?${new URLSearchParams({ from })}` : ""}`),
+      request<MealLog[]>(`/api/meal-logs${from ? `?${new URLSearchParams({ from })}` : ""}`),
     logMeal: (meal: MealLogInput) => request<unknown>("/api/meal-logs", json("POST", meal)),
+    // Removes one of today's logs and refunds the Dining Dollars it charged (see removeMealLog).
+    deleteMealLog: (logId: string) =>
+      request<{ refunded: number }>(`/api/meal-logs/${encodeURIComponent(logId)}`, { method: "DELETE" }),
     fetchProfile: () => request<Profile | null>("/api/profile"),
     updateProfile: (fields: ProfileInput) => request<Profile>("/api/profile", json("PATCH", fields)),
-    saveGoals: (goals: GoalsInput) => request<unknown>("/api/goals", json("PUT", goals)),
+    fetchGoals: () => request<Goals | null>("/api/goals"),
+    saveGoals: (goals: GoalsInput) => request<Goals>("/api/goals", json("PUT", goals)),
     completeOnboarding: (input: OnboardingInput) =>
       request<void>("/api/onboarding/complete", json("POST", input)),
     fetchMenu: () => request<MenuResponse>("/api/menu"),

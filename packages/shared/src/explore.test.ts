@@ -136,8 +136,8 @@ describe("meal helpers", () => {
   });
   it("uses the menu item for a saved meal, or a bare one when it left the menu", () => {
     const saved = [
-      { created_at: "", meal: { id: "Turkey", name: "Turkey", calories: 1, protein_g: 1, carbs_g: 1, fat_g: 1, fiber_g: null } },
-      { created_at: "", meal: { id: "gone", name: "Gone", calories: 1, protein_g: 1, carbs_g: 1, fat_g: 1, fiber_g: null } },
+      { created_at: "", meal: { id: "Turkey", name: "Turkey", calories: 1, protein_g: 1, carbs_g: 1, fat_g: 1 } },
+      { created_at: "", meal: { id: "gone", name: "Gone", calories: 1, protein_g: 1, carbs_g: 1, fat_g: 1 } },
       { created_at: "", meal: null },
     ];
     const items = savedMenuItems(saved, MENU);

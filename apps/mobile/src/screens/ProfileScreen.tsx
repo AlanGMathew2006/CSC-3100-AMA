@@ -5,7 +5,13 @@ import {
   NUTRITION_PRIORITIES,
   displayName,
   errorMessage,
+  GOAL_FIELDS,
+  changedGoals,
+  goalValues,
+  validateGoalEdits,
   validateProfileMoney,
+  type GoalFieldName,
+  type GoalValues,
   type Profile,
   type UserPreferences,
   changedMoney,
@@ -28,8 +34,15 @@ import { radii, useStyles, useTheme, type Palette } from "../theme";
 
 type ChoiceKey = "nutrition_priorities" | "dietary_restrictions";
 
+const GOAL_LABELS: Record<GoalFieldName, [label: string, unit: string]> = {
+  calories: ["Calories", "kcal"],
+  protein: ["Protein", "g"],
+  carbs: ["Carbs", "g"],
+  fat: ["Fat", "g"],
+};
+
 // The Profile tab: ProfilePage on the web. It edits the Dining Dollars balance and daily target
-// (PATCH /api/profile) and the preferences the recommendations use (PUT /api/preferences:
+// (PATCH /api/profile), the daily nutrition targets (PUT /api/goals) and the preferences the recommendations use (PUT /api/preferences:
 // priorities, dietary choices, allergens, avoided foods, budget alerts, theme), plus Log out.
 export function ProfileScreen({
   profile,
@@ -53,6 +66,11 @@ export function ProfileScreen({
   const { balance, target } = { ...loadedMoney, ...moneyEdits };
   const setBalance = (value: string) => setMoneyEdits((edited) => ({ ...edited, balance: value }));
   const setTarget = (value: string) => setMoneyEdits((edited) => ({ ...edited, target: value }));
+  // Nutrition targets: the same user_goals row onboarding saved.
+  const savedGoals = useLoad(api.fetchGoals, true, refreshKey);
+  const [goalEdits, setGoalEdits] = useState<Partial<GoalValues>>({});
+  const loadedGoals = goalValues(savedGoals.data);
+  const goals: GoalValues = { ...loadedGoals, ...goalEdits };
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -80,21 +98,29 @@ export function ProfileScreen({
   async function handleSave() {
     setError("");
     setNotice("");
-    const moneyError = validateProfileMoney(balance, target);
+    const moneyError = validateProfileMoney(balance, target, loadedMoney);
     if (moneyError) {
       setError(moneyError);
       return;
     }
+    const goalError = validateGoalEdits(loadedGoals, goals);
+    if (goalError) {
+      setError(goalError.message);
+      return;
+    }
 
     const money = changedMoney(loadedMoney, { balance, target });
+    const goalChanges = changedGoals(loadedGoals, goals);
     setSaving(true);
     try {
       await Promise.all([
         Object.keys(money).length > 0 ? api.updateProfile(money) : null,
+        Object.keys(goalChanges).length > 0 ? api.saveGoals(goalChanges) : null,
         api.updatePreferences(preferences),
       ]);
-      await current.reload();
+      await Promise.all([current.reload(), savedGoals.reload()]);
       setMoneyEdits({});
+      setGoalEdits({});
       setNotice("Preferences saved.");
       onProfileChanged();
     } catch (err) {
@@ -114,7 +140,7 @@ export function ProfileScreen({
   }
 
   const name = displayName(profile, user);
-  const shownError = error || saved.error;
+  const shownError = error || saved.error || savedGoals.error;
 
   return (
     <Page tabs contentStyle={tabContent}>
@@ -163,6 +189,27 @@ export function ProfileScreen({
               </View>
             </View>
           </View>
+
+          <ChoiceGroup title="Nutrition targets">
+            <View style={styles.goalGrid}>
+              {GOAL_FIELDS.map((name) => (
+                <View key={name} style={styles.goalMetric}>
+                  <Text style={styles.metricLabel}>{GOAL_LABELS[name][0]}</Text>
+                  <View style={styles.currency}>
+                    <TextInput
+                      accessibilityLabel={`Daily ${GOAL_LABELS[name][0].toLowerCase()} target`}
+                      value={goals[name]}
+                      onChangeText={(value) => setGoalEdits((edited) => ({ ...edited, [name]: value }))}
+                      keyboardType="number-pad"
+                      style={styles.currencyInput}
+                    />
+                    <Text style={styles.currencySign}>{GOAL_LABELS[name][1]}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            <Helper tone="muted">Daily targets. Recommendations use them as soon as you save.</Helper>
+          </ChoiceGroup>
 
           <ChoiceGroup title="Your Goals & Dietary">
             <ChoiceList>
@@ -296,6 +343,8 @@ const makeStyles = (p: Palette) =>
     metrics: { flexDirection: "row", gap: 10 },
     metric: { flex: 1, gap: 6 },
     metricLabel: { fontSize: 11, fontWeight: "700", color: p.text },
+    goalGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    goalMetric: { flexGrow: 1, flexBasis: "45%", gap: 6 },
     currency: {
       height: 42,
       flexDirection: "row",

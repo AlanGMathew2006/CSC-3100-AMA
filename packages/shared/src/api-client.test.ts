@@ -57,14 +57,16 @@ test("sends the Bearer token as JSON to the right URL and returns the body", asy
 });
 
 test("uses the same paths, methods and bodies as before the move", async () => {
-  const { api, fetchImpl } = setup(Array.from({ length: 14 }, () => jsonResponse(200, {})));
+  const { api, fetchImpl } = setup(Array.from({ length: 16 }, () => jsonResponse(200, {})));
   await api.fetchSavedMeals();
   await api.saveMeal("meal 1");
   await api.unsaveMeal("meal 1");
   await api.fetchMealLogs("2026-11-01T00:00:00.000Z");
   await api.fetchMealLogs();
   await api.logMeal({ name: "Bowl", price: 9.5 });
+  await api.deleteMealLog("log 1");
   await api.updateProfile({ daily_spending_target: 20 });
+  await api.fetchGoals();
   await api.saveGoals({ calories: 2000 });
   await api.completeOnboarding({
     dining_dollars_balance: 500,
@@ -88,7 +90,9 @@ test("uses the same paths, methods and bodies as before the move", async () => {
     [`${BASE}/api/meal-logs?from=2026-11-01T00%3A00%3A00.000Z`, undefined, undefined],
     [`${BASE}/api/meal-logs`, undefined, undefined],
     [`${BASE}/api/meal-logs`, "POST", JSON.stringify({ name: "Bowl", price: 9.5 })],
+    [`${BASE}/api/meal-logs/log%201`, "DELETE", undefined],
     [`${BASE}/api/profile`, "PATCH", JSON.stringify({ daily_spending_target: 20 })],
+    [`${BASE}/api/goals`, undefined, undefined],
     [`${BASE}/api/goals`, "PUT", JSON.stringify({ calories: 2000 })],
     [
       `${BASE}/api/onboarding/complete`,

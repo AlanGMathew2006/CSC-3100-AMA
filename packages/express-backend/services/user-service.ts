@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GoalsInput, MealLogInput, OnboardingInput, Totals } from "@csc-3100-ama/shared";
-import { fromDatabaseError } from "./http-error.js";
+import { fromDatabaseError, HttpError } from "./http-error.js";
 
 // Data access for user-owned tables. All calls use a user-scoped client, so RLS enforces ownership.
 
@@ -84,7 +84,6 @@ export async function upsertGoals(
     protein_g: fields.protein_g,
     carbs_g: fields.carbs_g,
     fat_g: fields.fat_g,
-    fiber_g: fields.fiber_g,
   };
   return unwrap<Row>(
     await db
@@ -176,6 +175,7 @@ export async function listMealLogs(
     .from("meal_logs")
     .select("*")
     .eq("user_id", userId)
+    .is("deleted_at", null) // removed with delete_meal_log; kept only as a record
     .order("eaten_at", { ascending: false });
   if (from) query = query.gte("eaten_at", from);
   if (to) query = query.lte("eaten_at", to);
@@ -197,7 +197,6 @@ export async function createMealLog(
     protein_g: fields.protein_g,
     carbs_g: fields.carbs_g,
     fat_g: fields.fat_g,
-    fiber_g: fields.fiber_g,
     eaten_at: fields.eaten_at,
   };
   return unwrap<Row>(
@@ -210,14 +209,21 @@ export async function createMealLog(
   );
 }
 
+// Removes one of the user's logs (a soft delete) and refunds the Dining Dollars it charged, in one
+// database transaction (delete_meal_log, which checks the owner with auth.uid()). Returns what was
+// refunded; 404 when the user has no such log, it was already removed, or the id isn't a UUID.
 export async function deleteMealLog(
   db: SupabaseClient,
-  userId: string,
+  _userId: string,
   logId: string,
-) {
-  unwrap<unknown>(
-    await db.from("meal_logs").delete().eq("user_id", userId).eq("id", logId),
+): Promise<{ refunded: number }> {
+  const notFound: [number, string] = [404, "Meal log not found"];
+  const refunded = unwrap<number | string | null>(
+    await db.rpc("delete_meal_log", { p_log_id: logId }),
+    { "22P02": notFound },
   );
+  if (refunded === null) throw new HttpError(...notFound);
+  return { refunded: Number(refunded) };
 }
 
 function sumLogs(logs: Row[]): Totals {
@@ -226,7 +232,6 @@ function sumLogs(logs: Row[]): Totals {
     protein_g: 0,
     carbs_g: 0,
     fat_g: 0,
-    fiber_g: 0,
     spent: 0,
   };
   for (const log of logs) {
@@ -234,7 +239,6 @@ function sumLogs(logs: Row[]): Totals {
     totals.protein_g += Number(log.protein_g ?? 0);
     totals.carbs_g += Number(log.carbs_g ?? 0);
     totals.fat_g += Number(log.fat_g ?? 0);
-    totals.fiber_g += Number(log.fiber_g ?? 0);
     totals.spent += Number(log.price ?? 0);
   }
   return totals;

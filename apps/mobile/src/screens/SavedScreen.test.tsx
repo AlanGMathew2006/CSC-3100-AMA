@@ -9,8 +9,8 @@ jest.mock("../components/Toast", () => ({ useToast: () => mockToast }));
 
 const mocked = jest.mocked(api);
 const saved = [
-  { created_at: "", meal: { id: sandwich.id, name: sandwich.name, calories: 490, protein_g: 29, carbs_g: 44, fat_g: 22, fiber_g: null } },
-  { created_at: "", meal: { id: "retired", name: "Retired Item", calories: null, protein_g: null, carbs_g: null, fat_g: null, fiber_g: null } },
+  { created_at: "", meal: { id: sandwich.id, name: sandwich.name, calories: 490, protein_g: 29, carbs_g: 44, fat_g: 22 } },
+  { created_at: "", meal: { id: "retired", name: "Retired Item", calories: null, protein_g: null, carbs_g: null, fat_g: null } },
 ];
 
 async function renderSaved() {
@@ -25,7 +25,7 @@ beforeEach(() => {
   mocked.fetchSavedMeals.mockReset().mockResolvedValue(saved);
   mocked.unsaveMeal.mockReset().mockResolvedValue(undefined);
   mocked.fetchMealLogs.mockReset().mockResolvedValue([
-    { name: "Plate", price: 11.3, location_name: "Panda Express", eaten_at: new Date().toISOString() },
+    { id: "log-plate", name: "Plate", price: 11.3, location_name: "Panda Express", eaten_at: new Date().toISOString() },
   ]);
 });
 

@@ -88,7 +88,11 @@ order in the SQL editor (or with the Supabase CLI):
 3. `packages/express-backend/supabase/migrations/20261022000000_design_preferences.sql`
 
 If the first migration was already applied, apply the second and
-third. For a new project, run
+third. Then apply
+`packages/express-backend/supabase/migrations/20261207000000_meal_log_refunds.sql`
+(meal-log removal with Dining Dollar refunds) before deploying an
+API that includes it: the API reads `meal_logs.deleted_at` and
+calls `delete_meal_log`. For a new project, run
 `packages/express-backend/supabase/schema.sql`. New email and
 Google users then receive their profile only when onboarding is
 submitted. Start both the web app and API from the repository

@@ -1,6 +1,13 @@
-import { errorMessage, type DashboardData, type MealLogInput } from "@csc-3100-ama/shared";
+import {
+  errorMessage,
+  removeMealLog,
+  type DashboardData,
+  type MealLog,
+  type MealLogInput,
+  type RemoveLogResult,
+} from "@csc-3100-ama/shared";
 import { useCallback, useEffect, useState } from "react";
-import { fetchDashboard } from "../lib/api";
+import { deleteMealLog, fetchDashboard } from "../lib/api";
 import { useLogMeal } from "./useLogMeal";
 
 export function useDashboard() {
@@ -27,5 +34,12 @@ export function useDashboard() {
     return true;
   }
 
-  return { data, error: error || log.error, logging: log.logging, reload, addMeal };
+  // Removes a log added by mistake, then reloads the totals (also when it was already removed).
+  async function removeLog(meal: MealLog): Promise<RemoveLogResult> {
+    const result = await removeMealLog(meal, deleteMealLog);
+    if (result.ok) await reload();
+    return result;
+  }
+
+  return { data, error: error || log.error, logging: log.logging, reload, addMeal, removeLog };
 }

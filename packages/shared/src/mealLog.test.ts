@@ -8,6 +8,8 @@ import {
   logLocations,
   mealLogFromItem,
   priceText,
+  removeLogPrompt,
+  removeMealLog,
   submitMealLog,
   unpricedLogNote,
 } from "./mealLog.js";
@@ -191,5 +193,53 @@ describe("priceText / unpricedLogNote", () => {
   it("explains why an unpriced log doesn't count toward spending", () => {
     assert.equal(unpricedLogNote({ free_with_meal: true }), "Free with a meal, not counted toward spending");
     assert.equal(unpricedLogNote({}), "Price unavailable, not counted toward spending");
+  });
+});
+
+describe("removeLogPrompt", () => {
+  const log = { id: "l1", name: "Bowl", price: 9 };
+  it("says how much goes back when Dining Dollars were charged", () => {
+    const prompt = removeLogPrompt({ ...log, dining_dollars_charged: 3 });
+    assert.equal(prompt.title, "Remove Bowl?");
+    assert.match(prompt.detail, /no longer count toward today's nutrition and spending/);
+    assert.match(prompt.detail, /The \$3\.00 in Dining Dollars it used goes back/);
+  });
+  it("says the balance won't change when nothing was charged or the charge is unknown", () => {
+    assert.match(removeLogPrompt({ ...log, dining_dollars_charged: 0 }).detail, /no Dining Dollars were charged/);
+    assert.match(removeLogPrompt({ ...log, dining_dollars_charged: null }).detail, /before refunds were tracked/);
+    assert.match(removeLogPrompt(log).detail, /before refunds were tracked/);
+  });
+});
+
+describe("removeMealLog", () => {
+  const log = { id: "l1", name: "Bowl", dining_dollars_charged: 4 };
+  it("sends the log id and reports the refund", async () => {
+    const sent: string[] = [];
+    const result = await removeMealLog(log, async (id) => (sent.push(id), { refunded: 4 }));
+    assert.deepEqual(sent, ["l1"]);
+    assert.deepEqual(result, { ok: true, message: "Removed Bowl. $4.00 returned to your Dining Dollars." });
+  });
+  it("explains a charge that wasn't refunded because the balance was edited", async () => {
+    const result = await removeMealLog(log, async () => ({ refunded: 0 }));
+    assert.deepEqual(result, {
+      ok: true,
+      message: "Removed Bowl. Your balance wasn't changed because you edited it after logging this meal.",
+    });
+  });
+  it("says nothing about money for a log that charged nothing", async () => {
+    const result = await removeMealLog({ ...log, dining_dollars_charged: 0 }, async () => ({ refunded: 0 }));
+    assert.deepEqual(result, { ok: true, message: "Removed Bowl." });
+  });
+  it("treats an already-removed log as removed", async () => {
+    const result = await removeMealLog(log, async () => {
+      throw new Error("Meal log not found");
+    });
+    assert.deepEqual(result, { ok: true, message: "That meal was already removed." });
+  });
+  it("returns other errors to show", async () => {
+    const result = await removeMealLog(log, async () => {
+      throw new Error("Something went wrong. Please try again.");
+    });
+    assert.deepEqual(result, { ok: false, error: "Something went wrong. Please try again." });
   });
 });

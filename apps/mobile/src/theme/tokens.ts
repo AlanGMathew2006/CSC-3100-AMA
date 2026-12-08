@@ -50,7 +50,8 @@ export interface Palette {
   bellIcon: string;
   // Nutrition card
   track: string; // ring disc and bar tracks
-  legend: { protein: string; carbs: string; fat: string; fiber: string };
+  legend: { protein: string; carbs: string; fat: string };
+  bookmarkSaved: string; // filled bookmark icon
   summaryTrack: string;
   weeklyTrackBorder: string;
   weeklyTrackBg: string;
@@ -134,7 +135,8 @@ export const light: Palette = {
   bellBg: "#ffffff",
   bellIcon: "#154734",
   track: "#f0f1f2",
-  legend: { protein: "#3b82f6", carbs: "#f59e0b", fat: "#8b5cf6", fiber: "#14b8a6" },
+  legend: { protein: "#3b82f6", carbs: "#f59e0b", fat: "#8b5cf6" },
+  bookmarkSaved: "#14b8a6",
   summaryTrack: "#e7e8e9",
   weeklyTrackBorder: "#e3e6e8",
   weeklyTrackBg: "#ffffff",
@@ -213,7 +215,8 @@ export const dark: Palette = {
   bellBg: "#1f3029",
   bellIcon: "#ffffff",
   track: "#24322c",
-  legend: { protein: "#60a5fa", carbs: "#fbbf24", fat: "#a78bfa", fiber: "#2dd4bf" },
+  legend: { protein: "#60a5fa", carbs: "#fbbf24", fat: "#a78bfa" },
+  bookmarkSaved: "#2e7d62",
   summaryTrack: "#24322c",
   weeklyTrackBorder: "#304139",
   weeklyTrackBg: "#24322c",

@@ -6,7 +6,7 @@ import { nutrientUnavailable } from "./nutrients.js";
 
 // Numbers and text for the dashboard, so the web and mobile apps compute them the same way.
 
-export type NutrientKey = "protein_g" | "carbs_g" | "fat_g" | "fiber_g";
+export type NutrientKey = "protein_g" | "carbs_g" | "fat_g";
 export type DashboardView = "daily" | "weekly";
 
 export const money = (amount: number) => `$${amount.toFixed(2)}`;
@@ -41,7 +41,7 @@ export interface MacroSummaryRow {
   label: string;
   eaten: number | undefined;
   goal: number | null;
-  color: "protein" | "carbs" | "fat" | "fiber";
+  color: "protein" | "carbs" | "fat";
   // "12 / 100g", or "12g · no goal" when there is no goal.
   text: string;
   // 0-100, for the progress bar.
@@ -74,7 +74,6 @@ export function nutritionView(data: DashboardData | null, view: DashboardView): 
     ["protein_g", "Protein", "protein"],
     ["carbs_g", "Carbs", "carbs"],
     ["fat_g", "Fat", "fat"],
-    ["fiber_g", "Fiber", "fiber"],
   ];
   const macros = rows.map(([key, label, color]) => {
     const eaten = totals?.[key];

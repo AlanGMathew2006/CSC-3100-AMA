@@ -94,7 +94,7 @@ function invalidNumber(body: unknown, keys: string[]): string | null {
   return null;
 }
 
-const GOAL_KEYS = ["calories", "protein_g", "carbs_g", "fat_g", "fiber_g"];
+const GOAL_KEYS = ["calories", "protein_g", "carbs_g", "fat_g"];
 const PROFILE_KEYS = ["dining_dollars_balance", "daily_spending_target"];
 const ONBOARDING_KEYS = [
   "dining_dollars_balance",
@@ -190,6 +190,8 @@ app.get("/api/goals", handle((req) => svc.getGoals(req.db, req.userId)));
 app.put(
   "/api/goals",
   validate(GOAL_KEYS),
+  // user_goals stores whole numbers, the same rule as onboarding.
+  validateIntegers(GOAL_KEYS),
   handle((req) => svc.upsertGoals(req.db, req.userId, req.body)),
 );
 app.post(
@@ -318,10 +320,7 @@ app.post(
 );
 app.delete(
   "/api/meal-logs/:logId",
-  handle(async (req, res) => {
-    await svc.deleteMealLog(req.db, req.userId, String(req.params.logId));
-    res.status(204).end();
-  }),
+  handle((req) => svc.deleteMealLog(req.db, req.userId, String(req.params.logId))),
 );
 
 app.get(

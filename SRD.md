@@ -234,9 +234,9 @@ _THE SYSTEM SHALL..._
 
    - **`O`** PATCH | /api/profile | Updates the balance and/or daily spending target. Needs sign-in.
 
-   - **`O`** GET | /api/goals | The student's calorie, protein, carbohydrate, fat and fiber targets. Needs sign-in.
+   - **`O`** GET | /api/goals | The student's calorie, protein, carbohydrate and fat targets. Needs sign-in.
 
-   - **`O`** PUT | /api/goals | Creates or replaces the nutrition targets. Needs sign-in.
+   - **`O`** PUT | /api/goals | Creates or updates the nutrition targets (whole numbers of 0 or more; only the fields sent change). Used by onboarding and the Profile tab. Needs sign-in.
 
    - **`O`** POST | /api/onboarding/complete | Saves balance, daily target, nutrition targets, priorities, dietary restrictions and preferred locations, and marks onboarding done. Needs sign-in.
 
@@ -260,7 +260,7 @@ _THE SYSTEM SHALL..._
 
    - **`O`** POST | /api/meal-logs | Logs a meal (a price and nutrition snapshot); returns 201. Needs sign-in.
 
-   - **`O`** DELETE | /api/meal-logs/:logId | Deletes one of the student's meal logs; returns 204. Needs sign-in.
+   - **`O`** DELETE | /api/meal-logs/:logId | Removes one of the student's meal logs added by mistake and refunds the Dining Dollars it charged; returns `{ refunded }`. The log is kept as a record (`deleted_at`) and no longer counts anywhere. 404 when the student has no such log or it was already removed. Needs sign-in.
 
    - **`O`** GET | /api/saved-meals | Lists the student's saved (favorite) meals. Needs sign-in.
 
@@ -333,9 +333,9 @@ All persistent data is stored in Supabase (PostgreSQL, with Supabase Auth for ac
 |TABLE|WHAT IT STORES|
 |---|---|
 |`profiles`|One row per student (same id as `auth.users`): display name, Dining Dollar balance, daily spending target, whether onboarding is done. A profile is only created when onboarding is submitted.|
-|`user_goals`|Calorie, protein, carbohydrate, fat and optional fiber targets.|
+|`user_goals`|Calorie, protein, carbohydrate and fat targets. The `fiber_g` column is kept but no longer used.|
 |`user_preferences`|Dietary restrictions, allergens, cuisine preferences, preferred location ids, excluded foods, nutrition priorities, budget alerts on/off, theme.|
-|`meal_logs`|Meals the student logged, with a snapshot of the name, location, price and nutrition at that time, and when it was eaten.|
+|`meal_logs`|Meals the student logged, with a snapshot of the name, location, price and nutrition at that time, and when it was eaten. `dining_dollars_charged` is what logging it took off the balance (at most the balance, and 0 at a location that doesn't take Dining Dollars; NULL for logs made before charges were recorded). A removed log keeps its row with `deleted_at` set. Students read and add their own logs; removing one goes through the `delete_meal_log` function, which refunds the charge once, in the same transaction.|
 |`saved_meals`|Favorite meals (student id + meal id).|
 
 **Menu tables** (read-only for students; written only by the protected import scripts):
@@ -343,7 +343,7 @@ All persistent data is stored in Supabase (PostgreSQL, with Supabase Auth for ac
 |TABLE|WHAT IT STORES|
 |---|---|
 |`dining_locations`|Campus dining locations, whether they take Dining Dollars, and weekly opening hours (`hours`, Los Angeles time).|
-|`meals`|Menu items: restaurant, category, serving, calories, protein, carbs, fat, fiber, allergens, dietary tags, `allergens_verified` and its source, serving windows (for example breakfast until 10:30), meal role (main, side, drink, dessert, sauce), `free_with_meal`, and the nutrition source.|
+|`meals`|Menu items: restaurant, category, serving, calories, protein, carbs, fat, fiber (no menu data, not used), allergens, dietary tags, `allergens_verified` and its source, serving windows (for example breakfast until 10:30), meal role (main, side, drink, dessert, sauce), `free_with_meal`, and the nutrition source.|
 |`menu_offerings`|The price of a meal at a location for a service date, with its price source.|
 |`menu_combos`|Combos such as Panda Express bowls and plates and Chick-fil-A meals: price, number of bases and entrees, serving windows, and fixed contents with side and drink choices.|
 
