@@ -27,7 +27,6 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import type { AppTab } from "../components/BottomTabBar";
 import { Helper, LinkText } from "../components/FormFields";
-import { Icon } from "../components/Icon";
 import { MacroMatchSummary } from "../components/MacroMatchSummary";
 import { MealCard } from "../components/MealCard";
 import { NutritionRing } from "../components/NutritionRing";
@@ -37,6 +36,7 @@ import { Text } from "../components/Text";
 import { TodaysMeals } from "../components/TodaysMeals";
 import { useToast } from "../components/Toast";
 import { useDashboard } from "../hooks/useDashboard";
+import { NotificationCenter } from "../components/NotificationCenter";
 import { useMenu } from "../hooks/useMenu";
 import { useSavedMeals } from "../hooks/useSavedMeals";
 import { usePreferences } from "../hooks/usePreferences";
@@ -114,9 +114,8 @@ export function DashboardScreen({
             </Text>
           </View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" style={styles.bell}>
-          <Icon name="bell" color={palette.bellIcon} size={17} />
-        </Pressable>
+        {/* Re-checked whenever Home's data reloads (coming into view, logging or removing a meal). */}
+        <NotificationCenter refreshKey={data} onNavigate={onNavigate} />
       </View>
 
       {error ? (
@@ -378,16 +377,6 @@ const makeStyles = (p: Palette) => {
     pillCopy: { flexShrink: 1, gap: 2 },
     greeting: { fontSize: 10, color: p.greeting },
     name: { fontSize: 13, fontWeight: "700", color: "#ffffff" },
-    bell: {
-      width: 34,
-      height: 34,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: p.bellBorder,
-      borderRadius: 18,
-      backgroundColor: p.bellBg,
-    },
     toggle: {
       flexDirection: "row",
       alignItems: "center",

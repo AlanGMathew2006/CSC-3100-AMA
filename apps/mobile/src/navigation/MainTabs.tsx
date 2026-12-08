@@ -1,10 +1,18 @@
 import type { MenuCombo, MenuItem, Profile, Recommendation } from "@csc-3100-ama/shared";
-import { DefaultTheme, NavigationContainer, type NavigatorScreenParams } from "@react-navigation/native";
+import {
+  DefaultTheme,
+  NavigationContainer,
+  createNavigationContainerRef,
+  type NavigatorScreenParams,
+} from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackScreenProps } from "@react-navigation/native-stack";
+import * as Notifications from "expo-notifications";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { BottomTabBar, type AppTab } from "../components/BottomTabBar";
 import { ToastProvider } from "../components/Toast";
+import { configureReminderNotifications, syncReminderNotifications } from "../lib/reminderNotifications";
 import { ComboDetailScreen } from "../screens/ComboDetailScreen";
 import { DashboardScreen } from "../screens/DashboardScreen";
 import { ExploreScreen } from "../screens/ExploreScreen";
@@ -38,6 +46,26 @@ type TabParams = {
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
+const navigation = createNavigationContainerRef<TabParams>();
+
+// Phone meal reminders (lib/reminderNotifications.ts): rescheduled when the signed-in app starts
+// and whenever it comes back to the front, so the week ahead stays scheduled. Tapping a reminder
+// opens Explore to log the meal (also when the tap started the app).
+function useMealReminderNotifications(ready: boolean) {
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    configureReminderNotifications();
+    void syncReminderNotifications();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncReminderNotifications();
+    });
+    return () => subscription.remove();
+  }, []);
+  useEffect(() => {
+    const tab = response?.notification.request.content.data?.tab;
+    if (ready && tab === "Explore" && navigation.isReady()) navigation.navigate("Explore");
+  }, [ready, response]);
+}
 const HomeNav = createNativeStackNavigator<HomeStackParams>();
 const ExploreNav = createNativeStackNavigator<ExploreStackParams>();
 const SavedNav = createNativeStackNavigator<SavedStackParams>();
@@ -190,9 +218,11 @@ export function MainTabs({
     () => ({ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: palette.pageBg } }),
     [palette.pageBg],
   );
+  const [ready, setReady] = useState(false);
+  useMealReminderNotifications(ready);
   return (
     <ToastProvider>
-      <NavigationContainer theme={theme}>
+      <NavigationContainer theme={theme} ref={navigation} onReady={() => setReady(true)}>
         <Tab.Navigator
           tabBar={(props) => <BottomTabBar {...props} />}
           screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: palette.pageBg } }}>

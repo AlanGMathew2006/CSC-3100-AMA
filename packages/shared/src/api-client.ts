@@ -15,6 +15,7 @@ import type {
 } from "./dashboard-types.js";
 import { dashboardQuery, recommendationQuery, type RecommendationParams } from "./dashboard.js";
 import type { MenuResponse, OnboardingInput, Profile } from "./index.js";
+import type { NotificationsResponse } from "./notifications.js";
 import type { MealTargetsResponse, RecommendationsResponse } from "./recommendations.js";
 
 export interface ApiDeps {
@@ -106,6 +107,12 @@ export function createApiClient(deps: ApiDeps) {
     updatePreferences: (fields: Partial<UserPreferences>) =>
       request<UserPreferences>("/api/preferences", json("PUT", fields)),
     fetchLocations: () => request<DiningLocation[]>("/api/locations"),
+    // Checks the pace warning and meal reminders for now in this time zone (creating any that are
+    // new, never twice), then lists the active notifications.
+    fetchNotifications: (timeZone: string) =>
+      request<NotificationsResponse>(`/api/notifications?${new URLSearchParams({ tz: timeZone })}`),
+    updateNotification: (id: string, change: { read?: true; dismissed?: true }) =>
+      request<void>(`/api/notifications/${encodeURIComponent(id)}`, json("PATCH", change)),
     fetchSavedMeals: () => request<SavedMeal[]>("/api/saved-meals"),
     saveMeal: (mealId: string) =>
       request<unknown>(`/api/saved-meals/${encodeURIComponent(mealId)}`, { method: "PUT" }),

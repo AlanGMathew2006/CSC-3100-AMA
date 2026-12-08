@@ -40,6 +40,10 @@ export interface PreferencesInput {
   nutrition_priorities?: string[];
   budget_alerts_enabled?: boolean;
   theme?: "light" | "dark";
+  meal_reminder_days?: string[];
+  breakfast_reminder?: string | null;
+  lunch_reminder?: string | null;
+  dinner_reminder?: string | null;
 }
 
 export async function getProfile(db: SupabaseClient, userId: string) {
@@ -147,6 +151,10 @@ export async function upsertPreferences(
     nutrition_priorities: fields.nutrition_priorities,
     budget_alerts_enabled: fields.budget_alerts_enabled,
     theme: fields.theme,
+    meal_reminder_days: fields.meal_reminder_days,
+    breakfast_reminder: fields.breakfast_reminder,
+    lunch_reminder: fields.lunch_reminder,
+    dinner_reminder: fields.dinner_reminder,
   };
   return unwrap<Row>(
     await db

@@ -141,6 +141,74 @@ work, partial, reversed or out-of-range periods are refused, and
 another student can't change them. It prints
 `budget_period: all checks passed`.
 
+`tests/notifications.test.sql` checks
+`migrations/20261209000000_notifications.sql` the same way:
+students read, add and update only their own notifications, can
+change only the read, dismissed and resolved times and the text,
+can't delete them; only one open notification per condition; a
+meal reminder only once per slot and day; and the reminder
+setting checks (days, `HH:MM` times, breakfast-lunch-dinner
+order). It prints `notifications: all checks passed`.
+
+## In-app notifications
+
+Notifications are made by the API when the app asks for them
+(`GET /api/notifications?tz=<IANA zone>`): when Home opens or
+comes back into view, after a meal is logged or removed on Home,
+and every 5 minutes while Home is open and visible. There is no
+server scheduler, push, email or SMS. Making a notification never
+changes the tracked balance.
+
+**Phone reminders** (mobile only, `apps/mobile/src/lib/reminderNotifications.ts`):
+meal reminders are also scheduled on the phone as local
+notifications (`expo-notifications`), so they fire at the local time
+even when the app is closed. `upcomingReminders` lists the next 7
+days' reminders (today's only if their time hasn't come; logged
+meals don't cancel them); the app replaces the schedule when it
+starts or comes to the front and when Profile is saved, and clears it on sign-out or when notifications
+aren't allowed. The phone asks for permission only when a reminder
+is saved. Identifiers are one per slot per local date, so nothing is
+scheduled twice. The pace warning stays in-app (it needs the
+server). On the web, Profile says reminders only show while the app
+is open.
+
+**Spending-pace warning** (`budgetPace` in
+`packages/shared/src/notifications.ts`), only with Budget alerts on:
+
+- pace = Dining Dollars charged in the 7 full local days before
+  today ÷ 7; funds = tracked balance + today's charges; days left
+  = end date − today + 1.
+- Warns when funds ÷ pace < days left (the balance would run out
+  before the end date).
+- No forecast, only a status in the notification sheet, when the
+  balance or dates are missing or invalid, the balance is $0 or
+  less, the period hasn't started or has ended, fewer than 7 days
+  of it have passed, or those 7 days have fewer than 3 Dining
+  Dollar charges.
+- One open warning at a time (a unique index). Dismissing it hides
+  it; while the condition lasts no new one is made. It is resolved
+  when the condition stops (back on pace, or no forecast), and a
+  new one is made only when the student falls behind again and at
+  least 3 days after the last dismissal. An open warning's numbers
+  are refreshed in place.
+
+**Meal reminders** (`dueReminders`): optional Breakfast, Lunch and
+Dinner times (local `HH:MM`, entered as AM/PM on the phone) on
+chosen days. A reminder comes at its time whatever was logged
+earlier that day, and stays due until the next chosen slot's time
+(or midnight). Each reminder is made at most once per slot per
+local date (a unique index), and resolved once a meal is logged at
+or after its time, or its time has passed. Times use the
+device's time zone through `Intl`, so daylight-saving changes
+don't move them.
+
+Tests: `packages/shared/src/notifications.test.ts` (rules, time
+zones, DST), `packages/express-backend/services/notification-service.test.ts`
+(planning, idempotent sync, dismissal and reappearance, ownership,
+routes), `apps/web/src/components/NotificationCenter.test.tsx`,
+`apps/web/src/pages/app/MealReminders.test.tsx` and the mobile
+equivalents.
+
 ## Known limitations and future tests
 
 Backend system tests use mocked data-access responses and do not

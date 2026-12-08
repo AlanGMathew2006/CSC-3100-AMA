@@ -39,6 +39,8 @@ export const {
   fetchPreferences,
   updatePreferences,
   fetchLocations,
+  fetchNotifications,
+  updateNotification,
   fetchSavedMeals,
   saveMeal,
   unsaveMeal,

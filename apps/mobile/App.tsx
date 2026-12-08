@@ -8,6 +8,7 @@ import { Helper } from "./src/components/FormFields";
 import { LoadingPage } from "./src/components/LoadingPage";
 import { MISSING_CONFIG_MESSAGE, supabaseConfig } from "./src/config";
 import { SignedInApp } from "./src/SignedInApp";
+import { cancelReminderNotifications } from "./src/lib/reminderNotifications";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { SignupScreen } from "./src/screens/SignupScreen";
 import { WelcomeScreen } from "./src/screens/WelcomeScreen";
@@ -29,6 +30,10 @@ function Root() {
   useEffect(() => {
     if (!session) setMode("light");
   }, [session, setMode]);
+  // Signed out (or the session ended): no more meal reminders for that student on this phone.
+  useEffect(() => {
+    if (!loading && !session) void cancelReminderNotifications();
+  }, [loading, session]);
   if (loading) return <LoadingPage />;
   return session ? <SignedInApp /> : <AuthFlow />;
 }

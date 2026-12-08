@@ -255,7 +255,15 @@ Use these core concepts consistently:
   in onboarding and editable on the Profile tab (the old fiber_g
   column is no longer used).
 - user_preferences: dietary restrictions, allergens,
-  cuisine/location preferences, excluded foods.
+  cuisine/location preferences, excluded foods, budget alerts,
+  meal reminder days and local times.
+- notifications: in-app spending-pace warnings and meal
+  reminders (read/dismissed/resolved), made by the API when the
+  app checks. On the phone, meal reminders are also local
+  notifications scheduled with expo-notifications (they fire with
+  the app closed); no server push, email or SMS, so the pace
+  warning is in-app only. Rules in TESTING.md "In-app
+  notifications".
 - dining_locations: campus location names and hours.
 - meals: canonical nutrition/allergen information.
 - menu_offerings: live location-specific price, availability,
