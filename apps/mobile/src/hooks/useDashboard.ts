@@ -1,4 +1,4 @@
-import type { MealLogInput } from "@csc-3100-ama/shared";
+import { removeMealLog, type MealLog, type MealLogInput, type RemoveLogResult } from "@csc-3100-ama/shared";
 import { api } from "../lib/api";
 import { useLoad } from "./useAsync";
 import { useLogMeal } from "./useLogMeal";
@@ -15,11 +15,19 @@ export function useDashboard(refreshKey = 0) {
     return true;
   }
 
+  // Removes a log added by mistake, then reloads the totals (also when it was already removed).
+  async function removeLog(meal: MealLog): Promise<RemoveLogResult> {
+    const result = await removeMealLog(meal, api.deleteMealLog);
+    if (result.ok) await dashboard.reload();
+    return result;
+  }
+
   return {
     data: dashboard.data,
     error: dashboard.error || log.error,
     logging: log.logging,
     reload: dashboard.reload,
     addMeal,
+    removeLog,
   };
 }

@@ -91,11 +91,18 @@ function MealRoute({
   navigation,
   route,
 }: {
-  navigation: { goBack: () => void; push: (name: "MealDetail", params: { item: MenuItem }) => void };
+  navigation: {
+    goBack: () => void;
+    push: (name: "MealDetail", params: { item: MenuItem }) => void;
+    addListener: (type: "focus", callback: () => void) => () => void;
+  };
   route: { params: { item: MenuItem } };
 }) {
+  // Its match score uses the per-meal targets, which change when Profile saves new ones.
+  const refreshKey = useRefreshOnFocus(navigation);
   return (
     <MealDetailScreen
+      refreshKey={refreshKey}
       item={route.params.item}
       onBack={() => navigation.goBack()}
       onSelectMeal={(item) => navigation.push("MealDetail", { item })}

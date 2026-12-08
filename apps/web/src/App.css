@@ -723,10 +723,6 @@ button.eye-icon {
   background: #d88f6d;
 }
 
-.legend-dot--fiber {
-  background: #c9d4d6;
-}
-
 .summary-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1207,14 +1203,12 @@ button.eye-icon {
   --macro-protein: #3b82f6;
   --macro-carbs: #f59e0b;
   --macro-fat: #8b5cf6;
-  --macro-fiber: #14b8a6;
 }
 
 html[data-theme="dark"] {
   --macro-protein: #60a5fa;
   --macro-carbs: #fbbf24;
   --macro-fat: #a78bfa;
-  --macro-fiber: #2dd4bf;
 }
 
 .chart-center {
@@ -1259,10 +1253,6 @@ html[data-theme="dark"] {
 
 .legend-dot--fat {
   background: var(--macro-fat);
-}
-
-.legend-dot--fiber {
-  background: var(--macro-fiber);
 }
 
 .nutrition-card--weekly {
@@ -1732,6 +1722,120 @@ html[data-theme="dark"] {
   color: #68736d;
   font-size: 13px;
   line-height: 1.5;
+}
+
+/* Dashboard: today's logged meals, with Remove for one added by mistake. */
+.todays-meals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todays-meals h2 {
+  margin: 0;
+  color: #154734;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.todays-meals-empty {
+  margin: 0;
+  color: #68736d;
+  font-size: 12px;
+}
+
+.todays-meals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todays-meals-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #c5b783;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.todays-meals-list li > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.todays-meals-list strong {
+  font-size: 13px;
+}
+
+.todays-meals-list small {
+  color: #68736d;
+  font-size: 11px;
+}
+
+.todays-meals-list .text-link {
+  flex: none;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.remove-log-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 20px;
+}
+
+.remove-log-dialog h2 {
+  margin: 0;
+  color: #154734;
+  font-size: 16px;
+}
+
+.remove-log-dialog p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.remove-log-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.remove-log-actions button {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.remove-log-actions button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+html[data-theme="dark"] .todays-meals-list li {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .todays-meals h2,
+html[data-theme="dark"] .todays-meals-empty,
+html[data-theme="dark"] .todays-meals-list small {
+  color: var(--dark-muted);
 }
 
 .combo-section {
@@ -2862,10 +2966,6 @@ html[data-theme="dark"] .legend-dot--carbs {
 
 html[data-theme="dark"] .legend-dot--fat {
   background: var(--macro-fat);
-}
-
-html[data-theme="dark"] .legend-dot--fiber {
-  background: var(--macro-fiber);
 }
 
 html[data-theme="dark"] .weekly-chart {

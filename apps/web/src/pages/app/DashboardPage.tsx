@@ -34,6 +34,7 @@ import { useSavedMeals } from "../../hooks/useSavedMeals";
 import { fetchPreferences } from "../../lib/api";
 import { NutritionRing } from "../../components/NutritionRing";
 import { NutritionSheet } from "../../components/NutritionSheet";
+import { TodaysMeals } from "../../components/TodaysMeals";
 
 export function DashboardPage({
   onNavigate,
@@ -47,7 +48,7 @@ export function DashboardPage({
   onToast: (message: string) => void;
 }) {
   const { user } = useAuth();
-  const { data, error, logging, reload, addMeal } = useDashboard();
+  const { data, error, logging, reload, addMeal, removeLog } = useDashboard();
   const menu = useMenu();
   // The hero pick plus up to 3 more for "Best options".
   const recs = useRecommendations({ limit: 4 });
@@ -231,6 +232,16 @@ export function DashboardPage({
             </>
           )}
         </section>
+
+        <TodaysMeals
+          logs={data?.recent_logs ?? []}
+          onRemove={removeLog}
+          onRemoved={(message) => {
+            onToast(message);
+            // Spending and nutrition left for today changed, so the picks may too.
+            void recs.reload();
+          }}
+        />
 
         {recs.loading && recommendations.length === 0 && (
           <p className="field-helper success" role="status">Loading meal recommendations…</p>

@@ -93,7 +93,7 @@ describe("ExploreScreen", () => {
     await renderExplore();
     await fireEvent.press(await screen.findByRole("button", { name: `Save ${sandwich.name}` }));
     mocked.fetchSavedMeals.mockResolvedValue([
-      { created_at: "", meal: { id: sandwich.id, name: sandwich.name, calories: 490, protein_g: 29, carbs_g: 44, fat_g: 22, fiber_g: null } },
+      { created_at: "", meal: { id: sandwich.id, name: sandwich.name, calories: 490, protein_g: 29, carbs_g: 44, fat_g: 22 } },
     ]);
     await waitFor(() => expect(mockToast).toHaveBeenCalledWith("Meal saved to your plans"));
   });

@@ -135,7 +135,7 @@ function failingDb(error: { code?: string; message: string }): SupabaseClient {
   }
   chain.single = () => Promise.resolve({ data: null, error });
   chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: null, error });
-  return { from: () => chain } as unknown as SupabaseClient;
+  return { from: () => chain, rpc: () => Promise.resolve({ data: null, error }) } as unknown as SupabaseClient;
 }
 
 test("auth: a request without a token gets 401 and never reaches the data layer", async () => {
@@ -252,4 +252,334 @@ test("errors: a malformed JSON body is a 400, not a server error", async () => {
   });
   assert.equal(status, 400);
   assert.deepEqual(body, { error: "Invalid JSON body" });
+});
+
+// ---------- Profile targets: saving, validation and use by matching and tracking ----------
+
+type Row = Record<string, unknown>;
+
+// An in-memory stand-in for the user-scoped Supabase client: eq() and is() filter rows, upsert()
+// merges on user_id, update() changes the filtered rows. Other filters (order, gte, not) are
+// ignored. rpc("delete_meal_log") acts like the SQL function for the signed-in "test-user": it
+// marks the caller's log deleted once and refunds what it charged (the full rules, such as balance
+// edits after the charge, are tested in supabase/tests/meal_log_refunds.test.sql).
+function memoryDb(tables: Record<string, Row[]>): SupabaseClient {
+  return {
+    rpc(name: string, args: { p_log_id: string }) {
+      assert.equal(name, "delete_meal_log");
+      const log = tables.meal_logs?.find(
+        (r) => r.id === args.p_log_id && r.user_id === "test-user" && r.deleted_at == null,
+      );
+      if (!log) return Promise.resolve({ data: null, error: null });
+      log.deleted_at = new Date().toISOString();
+      const refunded = Number(log.dining_dollars_charged ?? 0);
+      const profile = tables.profiles?.find((r) => r.id === "test-user");
+      if (profile) profile.dining_dollars_balance = Number(profile.dining_dollars_balance) + refunded;
+      return Promise.resolve({ data: refunded, error: null });
+    },
+    from(table: string) {
+      const filters: [string, unknown][] = [];
+      const nullFilters: string[] = [];
+      let write: { kind: "upsert" | "update"; row: Row } | null = null;
+      const rows = () => {
+        const all = (tables[table] ??= []);
+        if (write?.kind === "upsert") {
+          const existing = all.find((r) => r.user_id === write!.row.user_id);
+          if (existing) Object.assign(existing, write.row);
+          else all.push({ ...write.row });
+          return all.filter((r) => r.user_id === write!.row.user_id);
+        }
+        const matched = all.filter(
+          (r) =>
+            filters.every(([key, value]) => r[key] === value) && nullFilters.every((key) => r[key] == null),
+        );
+        if (write?.kind === "update") for (const r of matched) Object.assign(r, write.row);
+        return matched;
+      };
+      const chain: Record<string, unknown> = {};
+      for (const method of ["select", "order", "not", "gte", "lte"]) chain[method] = () => chain;
+      chain.eq = (key: string, value: unknown) => (filters.push([key, value]), chain);
+      chain.is = (key: string) => (nullFilters.push(key), chain);
+      chain.upsert = (row: Row) => ((write = { kind: "upsert", row }), chain);
+      chain.update = (row: Row) => ((write = { kind: "update", row }), chain);
+      chain.maybeSingle = () => Promise.resolve({ data: rows()[0] ?? null, error: null });
+      chain.single = () => {
+        const [row] = rows();
+        return Promise.resolve(
+          row ? { data: row, error: null } : { data: null, error: { code: "PGRST116", message: "0 rows" } },
+        );
+      };
+      chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: rows(), error: null });
+      return chain;
+    },
+  } as unknown as SupabaseClient;
+}
+
+type UserTables = Record<
+  "profiles" | "user_goals" | "user_preferences" | "meal_logs" | "dining_locations" | "meals" | "menu_combos",
+  Row[]
+>;
+
+function signedInUserTables(): UserTables {
+  return {
+    profiles: [
+      { id: "test-user", dining_dollars_balance: 100, daily_spending_target: 20, onboarding_completed: true },
+      { id: "other-user", dining_dollars_balance: 999, daily_spending_target: 99, onboarding_completed: true },
+    ],
+    user_goals: [{ user_id: "test-user", calories: 2000, protein_g: 100, carbs_g: 250, fat_g: 70 }],
+    user_preferences: [],
+    // $4 already spent today, with 300 kcal and 20 g protein eaten.
+    meal_logs: [
+      {
+        id: "log-1",
+        user_id: "test-user",
+        name: "Bagel",
+        price: 4,
+        dining_dollars_charged: 4,
+        calories: 300,
+        protein_g: 20,
+        eaten_at: new Date().toISOString(),
+      },
+    ],
+    dining_locations: [],
+    meals: [],
+    menu_combos: [],
+  };
+}
+
+// The fields these tests read from /api/meal-targets, /api/goals, /api/profile and /api/dashboard.
+interface ApiBody {
+  error: string;
+  refunded: number;
+  budget: number;
+  spent_today: number;
+  calories: number;
+  carbs_g: number;
+  targets: Record<string, number | null>;
+  goals: Record<string, number | null>;
+  profile: Record<string, unknown>;
+  today: Record<string, number>;
+}
+
+async function call(baseUrl: string, path: string, init: RequestInit = {}) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    ...init,
+    headers: { Authorization: "Bearer valid-test-token", "Content-Type": "application/json" },
+  });
+  return { status: response.status, body: (await response.json()) as ApiBody };
+}
+
+test("targets: saved nutrition goals are used by the next meal-targets request and the dashboard", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    const before = await call(baseUrl, "/api/meal-targets?meals_remaining=2");
+    assert.equal(before.status, 200);
+    assert.equal(before.body.targets.calories, 850); // (2000 - 300) / 2
+    assert.equal(before.body.targets.protein_g, 40); // (100 - 20) / 2
+
+    const saved = await call(baseUrl, "/api/goals", {
+      method: "PUT",
+      body: JSON.stringify({ calories: 1500, protein_g: 160 }),
+    });
+    assert.equal(saved.status, 200);
+    assert.equal(saved.body.calories, 1500);
+    assert.equal(saved.body.carbs_g, 250); // goals not sent are kept
+
+    const after = await call(baseUrl, "/api/meal-targets?meals_remaining=2");
+    assert.equal(after.body.targets.calories, 600); // (1500 - 300) / 2
+    assert.equal(after.body.targets.protein_g, 70); // (160 - 20) / 2
+    assert.equal(after.body.targets.carbs_g, 125);
+
+    const dashboard = await call(baseUrl, "/api/dashboard");
+    assert.equal(dashboard.body.goals.calories, 1500);
+    assert.equal(dashboard.body.goals.protein_g, 160);
+  });
+});
+
+test("targets: a missing goal stays out of matching instead of becoming 0", async () => {
+  const tables = signedInUserTables();
+  tables.user_goals = [{ user_id: "test-user", calories: 2000, protein_g: null, carbs_g: null, fat_g: null }];
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    const { body } = await call(baseUrl, "/api/meal-targets?meals_remaining=1");
+    assert.equal(body.targets.calories, 1700);
+    assert.equal(body.targets.protein_g, null);
+  });
+});
+
+test("targets: goals must be whole numbers of 0 or more, and fiber is no longer stored", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    for (const [body, error] of [
+      [{ calories: 1800.5 }, "calories must be a whole number"],
+      [{ protein_g: -1 }, "protein_g must be a non-negative number"],
+      [{ fat_g: "70" }, "fat_g must be a non-negative number"],
+    ] as const) {
+      const response = await call(baseUrl, "/api/goals", { method: "PUT", body: JSON.stringify(body) });
+      assert.equal(response.status, 400, JSON.stringify(body));
+      assert.deepEqual(response.body, { error });
+    }
+    await call(baseUrl, "/api/goals", { method: "PUT", body: JSON.stringify({ calories: 1900, fiber_g: 30 }) });
+    assert.equal(tables.user_goals[0]?.calories, 1900);
+    assert.equal("fiber_g" in tables.user_goals[0]!, false);
+  });
+});
+
+test("spending: a new daily target and balance change the next meal budget and the dashboard", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    // budget = min(balance, daily target - spent today) = min(100, 20 - 4)
+    assert.equal((await call(baseUrl, "/api/meal-targets")).body.budget, 16);
+
+    const target = await call(baseUrl, "/api/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ daily_spending_target: 12.5 }),
+    });
+    assert.equal(target.status, 200);
+    const afterTarget = await call(baseUrl, "/api/meal-targets");
+    assert.equal(afterTarget.body.budget, 8.5);
+    assert.equal(afterTarget.body.spent_today, 4);
+
+    await call(baseUrl, "/api/profile", { method: "PATCH", body: JSON.stringify({ dining_dollars_balance: 6 }) });
+    assert.equal((await call(baseUrl, "/api/meal-targets")).body.budget, 6);
+
+    const dashboard = await call(baseUrl, "/api/dashboard");
+    assert.equal(dashboard.body.profile.dining_dollars_balance, 6);
+    assert.equal(dashboard.body.profile.daily_spending_target, 12.5);
+    assert.equal(dashboard.body.today.spent, 4);
+  });
+});
+
+test("spending: invalid money values are rejected before reaching the database", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    for (const body of [{ daily_spending_target: -1 }, { dining_dollars_balance: "50" }, { dining_dollars_balance: -0.01 }]) {
+      const response = await call(baseUrl, "/api/profile", { method: "PATCH", body: JSON.stringify(body) });
+      assert.equal(response.status, 400, JSON.stringify(body));
+    }
+    assert.equal(tables.profiles[0]?.dining_dollars_balance, 100);
+    assert.equal(tables.profiles[0]?.daily_spending_target, 20);
+  });
+});
+
+test("authorization: profile and goal updates only touch the signed-in user's rows", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    await call(baseUrl, "/api/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ id: "other-user", daily_spending_target: 5 }),
+    });
+    await call(baseUrl, "/api/goals", {
+      method: "PUT",
+      body: JSON.stringify({ user_id: "other-user", calories: 1200 }),
+    });
+    assert.deepEqual(tables.profiles.find((p) => p.id === "other-user"), {
+      id: "other-user",
+      dining_dollars_balance: 999,
+      daily_spending_target: 99,
+      onboarding_completed: true,
+    });
+    assert.equal(tables.profiles.find((p) => p.id === "test-user")?.daily_spending_target, 5);
+    assert.deepEqual(
+      tables.user_goals.map((g) => [g.user_id, g.calories]),
+      [["test-user", 1200]],
+    );
+  });
+});
+
+// ---------- Removing a meal log added by mistake ----------
+
+const otherUsersLog = (): Row => ({
+  id: "log-other",
+  user_id: "other-user",
+  name: "Not yours",
+  price: 7,
+  dining_dollars_charged: 7,
+  calories: 900,
+  eaten_at: new Date().toISOString(),
+});
+
+test("delete log: the owner removes a log, gets its charge back, and totals and matching drop it", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    const before = await call(baseUrl, "/api/meal-targets?meals_remaining=2");
+    assert.equal(before.body.spent_today, 4);
+    assert.equal(before.body.budget, 16); // min(100, 20 - 4)
+    assert.equal(before.body.targets.calories, 850); // (2000 - 300) / 2
+
+    const removed = await call(baseUrl, "/api/meal-logs/log-1", { method: "DELETE" });
+    assert.equal(removed.status, 200);
+    assert.deepEqual(removed.body, { refunded: 4 });
+    assert.ok(tables.meal_logs[0]?.deleted_at, "kept as a record, marked deleted");
+    assert.equal(tables.profiles[0]?.dining_dollars_balance, 104);
+
+    const after = await call(baseUrl, "/api/meal-targets?meals_remaining=2");
+    assert.equal(after.body.spent_today, 0);
+    assert.equal(after.body.budget, 20); // min(104, 20 - 0)
+    assert.equal(after.body.targets.calories, 1000); // 2000 / 2
+    assert.equal(after.body.targets.protein_g, 50);
+
+    const dashboard = await call(baseUrl, "/api/dashboard");
+    assert.equal(dashboard.body.today.spent, 0);
+    assert.equal(dashboard.body.today.calories, 0);
+    assert.deepEqual((dashboard.body as unknown as { recent_logs: Row[] }).recent_logs, []);
+
+    const logs = await fetch(`${baseUrl}/api/meal-logs`, { headers: { Authorization: "Bearer valid-test-token" } });
+    assert.deepEqual(await logs.json(), []);
+  });
+});
+
+test("delete log: retrying or double-clicking refunds once; the repeat gets 404", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    const [first, second] = await Promise.all([
+      call(baseUrl, "/api/meal-logs/log-1", { method: "DELETE" }),
+      call(baseUrl, "/api/meal-logs/log-1", { method: "DELETE" }),
+    ]);
+    assert.deepEqual([first.status, second.status].sort(), [200, 404]);
+    const retry = await call(baseUrl, "/api/meal-logs/log-1", { method: "DELETE" });
+    assert.equal(retry.status, 404);
+    assert.deepEqual(retry.body, { error: "Meal log not found" });
+    assert.equal(tables.profiles[0]?.dining_dollars_balance, 104);
+  });
+});
+
+test("delete log: another user's log is not found and stays untouched", async () => {
+  const tables = signedInUserTables();
+  tables.meal_logs.push(otherUsersLog());
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    const response = await call(baseUrl, "/api/meal-logs/log-other", { method: "DELETE" });
+    assert.equal(response.status, 404);
+    assert.deepEqual(response.body, { error: "Meal log not found" }); // same as a log that never existed
+    assert.equal(tables.meal_logs[1]?.deleted_at, undefined);
+    assert.equal(tables.profiles[0]?.dining_dollars_balance, 100);
+    assert.equal(tables.profiles[1]?.dining_dollars_balance, 999);
+  });
+});
+
+test("delete log: a log that charged nothing (other payment, or logged before charges were recorded) refunds 0", async () => {
+  const tables = signedInUserTables();
+  tables.meal_logs[0]!.dining_dollars_charged = 0;
+  tables.meal_logs.push({ id: "log-old", user_id: "test-user", name: "Old", price: 5, dining_dollars_charged: null });
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    assert.deepEqual((await call(baseUrl, "/api/meal-logs/log-1", { method: "DELETE" })).body, { refunded: 0 });
+    assert.deepEqual((await call(baseUrl, "/api/meal-logs/log-old", { method: "DELETE" })).body, { refunded: 0 });
+    assert.equal(tables.profiles[0]?.dining_dollars_balance, 100);
+  });
+});
+
+test("delete log: an id that isn't a UUID is 404, and a database failure is a generic 500", async () => {
+  const notUuid = await errorResponse(
+    failingDb({ code: "22P02", message: 'invalid input syntax for type uuid: "abc"' }),
+    "/api/meal-logs/abc",
+    { method: "DELETE" },
+  );
+  assert.deepEqual(notUuid, { status: 404, body: { error: "Meal log not found" } });
+
+  const failed = await errorResponse(
+    failingDb({ code: "40001", message: "could not serialize access" }),
+    "/api/meal-logs/log-1",
+    { method: "DELETE" },
+  );
+  assert.equal(failed.status, 500);
+  assert.deepEqual(failed.body, { error: "Something went wrong. Please try again." });
 });

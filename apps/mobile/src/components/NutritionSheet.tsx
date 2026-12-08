@@ -11,7 +11,6 @@ const LABELS: Record<NutrientKey, string> = {
   protein_g: "Protein",
   carbs_g: "Carbs",
   fat_g: "Fat",
-  fiber_g: "Fiber",
 };
 
 const sourceIcon = (name: string, nutrient: NutrientKey): IconName => {

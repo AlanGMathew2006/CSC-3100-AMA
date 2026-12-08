@@ -77,6 +77,10 @@ The backend system tests in
 - `POST /api/meal-logs` through HTTP routing, authentication
   injection, request validation, the user service, and data
   access.
+- `DELETE /api/meal-logs/:logId`: the owner gets the refund,
+  another student's log or a repeat is 404, and removed logs
+  drop out of the dashboard totals, `spent_today` and meal
+  targets.
 
 The tests use Node's built-in `fetch` API and start a temporary
 local HTTP server. Authentication and Supabase data access are
@@ -96,6 +100,38 @@ external API, environment variables, or test database:
 
 The normal app still requires the environment setup described in
 `README.md`.
+
+## Testing the meal-log refund SQL
+
+`packages/express-backend/supabase/tests/meal_log_refunds.test.sql`
+checks the charge and refund rules of
+`migrations/20261207000000_meal_log_refunds.sql` inside the
+database: exact refunds, a single refund for repeated deletes,
+no charge or refund at locations that don't take Dining
+Dollars, capped charges, balance edits, logs from before the
+migration, ownership, and rollback of a failed insert. It runs
+in one transaction that is rolled back, and stops at the first
+failed `assert`. Run it only on a local or throwaway database,
+never production.
+
+With Docker, on a disposable Postgres (the stub adds the
+Supabase roles, `auth.users` and `auth.uid()`):
+
+```sh
+cd packages/express-backend/supabase
+docker run -d --rm --name pp-sqltest -e POSTGRES_PASSWORD=test postgres:17-alpine
+# wait until `docker exec pp-sqltest pg_isready -U postgres` reports accepting connections
+cat tests/plain-postgres-supabase-stub.sql schema.sql | docker exec -i pp-sqltest psql -v ON_ERROR_STOP=1 -U postgres
+docker exec -i pp-sqltest psql -U postgres < tests/meal_log_refunds.test.sql
+docker stop pp-sqltest
+```
+
+To test the upgrade path instead, load the stub and the
+previous `schema.sql` (`git show main:packages/express-backend/supabase/schema.sql`),
+then the migration, then the test. With the Supabase CLI's
+local stack, skip the stub and run the test with
+`psql "$(supabase status -o env | grep DB_URL | cut -d= -f2-)"`.
+The script prints `meal_log_refunds: all checks passed`.
 
 ## Known limitations and future tests
 

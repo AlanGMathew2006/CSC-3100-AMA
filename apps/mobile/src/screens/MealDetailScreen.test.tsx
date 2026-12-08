@@ -86,7 +86,7 @@ describe("MealDetailScreen", () => {
 
   it("unsaves a saved meal", async () => {
     mocked.fetchSavedMeals.mockResolvedValue([
-      { created_at: "", meal: { id: sandwich.id, name: sandwich.name, calories: 490, protein_g: 29, carbs_g: 44, fat_g: 22, fiber_g: null } },
+      { created_at: "", meal: { id: sandwich.id, name: sandwich.name, calories: 490, protein_g: 29, carbs_g: 44, fat_g: 22 } },
     ]);
     await renderMeal();
     await fireEvent.press(await screen.findByRole("button", { name: "Remove from saved meals" }));
@@ -105,5 +105,15 @@ describe("MealDetailScreen", () => {
     const props = await renderMeal();
     await fireEvent.press(await screen.findByRole("button", { name: /Sweetened Iced Tea \(Medium\), \$2\.89/ }));
     expect(props.onSelectMeal).toHaveBeenCalledWith(expect.objectContaining({ id: tea.id }));
+  });
+});
+
+describe("MealDetailScreen after the targets change", () => {
+  it("asks for the per-meal targets again when it comes back into view", async () => {
+    const props = { onBack: jest.fn(), onSelectMeal: jest.fn() };
+    const { rerender } = await render(<MealDetailScreen item={sandwich} {...props} />);
+    await waitFor(() => expect(mocked.fetchMealTargets).toHaveBeenCalledTimes(1));
+    await rerender(<MealDetailScreen item={sandwich} {...props} refreshKey={1} />);
+    await waitFor(() => expect(mocked.fetchMealTargets).toHaveBeenCalledTimes(2));
   });
 });

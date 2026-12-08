@@ -43,16 +43,19 @@ export function MealDetailScreen({
   item,
   onBack,
   onSelectMeal,
+  refreshKey = 0,
 }: {
   item: MenuItem;
   onBack: () => void;
   onSelectMeal: (item: MenuItem) => void;
+  // Changes when the screen comes back into view, e.g. after new targets were saved on Profile.
+  refreshKey?: number;
 }) {
   const styles = useStyles(makeStyles);
   const toast = useToast();
   const { menu, error: menuError } = useMenu();
   const savedMeals = useSavedMeals();
-  const mealTargets = useMealTargets();
+  const mealTargets = useMealTargets(refreshKey);
   const log = useLogMeal();
   const saved = savedMeals.isSaved(item.id);
   // Where the item is logged from; defaults to a location serving it now.

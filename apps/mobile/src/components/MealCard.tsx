@@ -133,7 +133,7 @@ export function MealCard({
 export function BookmarkIcon({ saved, size }: { saved: boolean; size: number }) {
   const { palette } = useTheme();
   return saved ? (
-    <Icon name="bookmarkSaved" color={palette.mode === "dark" ? "#2e7d62" : palette.legend.fiber} size={size} />
+    <Icon name="bookmarkSaved" color={palette.bookmarkSaved} size={size} />
   ) : (
     <Icon name="bookmark" color={palette.iconMuted} size={size} />
   );

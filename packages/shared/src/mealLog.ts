@@ -1,5 +1,6 @@
 import { sumMacros } from "./combos.js";
-import type { MealLogInput } from "./dashboard-types.js";
+import type { MealLog, MealLogInput } from "./dashboard-types.js";
+import { money } from "./dashboard.js";
 import { errorMessage } from "./errors.js";
 import type { ItemAvailability, OpenStatus } from "./hours.js";
 import type { MenuCombo, MenuItem } from "./index.js";
@@ -132,5 +133,49 @@ export async function submitMealLog(
     return null;
   } catch (err) {
     return errorMessage(err);
+  }
+}
+
+// ---------- Removing a log added by mistake ----------
+
+export const MEAL_LOG_NOT_FOUND = "Meal log not found";
+
+// The confirmation shown before removing a log: what changes, and what happens to the balance.
+export function removeLogPrompt(log: MealLog): { title: string; detail: string } {
+  const charged = log.dining_dollars_charged == null ? null : Number(log.dining_dollars_charged);
+  const balance =
+    charged == null
+      ? "Your Dining Dollars balance won't change: this meal was logged before refunds were tracked. You can correct your balance on Profile."
+      : charged > 0
+        ? `The ${money(charged)} in Dining Dollars it used goes back to your balance, unless you've edited your balance since logging it.`
+        : "Your Dining Dollars balance won't change: no Dining Dollars were charged for it.";
+  return {
+    title: `Remove ${log.name}?`,
+    detail: `It will no longer count toward today's nutrition and spending. ${balance}`,
+  };
+}
+
+export type RemoveLogResult = { ok: true; message: string } | { ok: false; error: string };
+
+// Sends one delete; returns the message to show. A log that's already gone (a retry after a lost
+// response, or removed in another tab) counts as removed, and the caller reloads either way.
+export async function removeMealLog(
+  log: MealLog,
+  send: (logId: string) => Promise<{ refunded: number }>,
+): Promise<RemoveLogResult> {
+  try {
+    const { refunded } = await send(log.id);
+    const charged = Number(log.dining_dollars_charged ?? 0);
+    const refund =
+      refunded > 0
+        ? ` ${money(refunded)} returned to your Dining Dollars.`
+        : charged > 0
+          ? " Your balance wasn't changed because you edited it after logging this meal."
+          : "";
+    return { ok: true, message: `Removed ${log.name}.${refund}` };
+  } catch (err) {
+    const error = errorMessage(err);
+    if (error === MEAL_LOG_NOT_FOUND) return { ok: true, message: "That meal was already removed." };
+    return { ok: false, error };
   }
 }

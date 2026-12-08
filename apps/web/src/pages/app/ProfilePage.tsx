@@ -1,21 +1,40 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import {
+  changedGoals,
   changedMoney,
   DIETARY_OPTIONS,
   displayName,
   EMPTY_PREFERENCES,
   errorMessage,
+  GOAL_FIELDS,
+  goalValues,
   HALAL_FRIENDLY_NOTE,
   moneyFields,
   NUTRITION_PRIORITIES as PRIORITIES,
+  validateGoalEdits,
   validateProfileMoney,
+  type GoalFieldName,
   type Profile,
 } from "@csc-3100-ama/shared";
 import { useAuth } from "../../auth/AuthProvider";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
 import { BrandHeader } from "../../components/BrandHeader";
-import { fetchPreferences, fetchProfile, updatePreferences, updateProfile } from "../../lib/api";
+import {
+  fetchGoals,
+  fetchPreferences,
+  fetchProfile,
+  saveGoals,
+  updatePreferences,
+  updateProfile,
+} from "../../lib/api";
+
+const GOAL_LABELS: Record<GoalFieldName, [label: string, unit: string]> = {
+  calories: ["Calories", "kcal"],
+  protein: ["Protein", "g"],
+  carbs: ["Carbs", "g"],
+  fat: ["Fat", "g"],
+};
 
 export function ProfilePage({
   profile,
@@ -31,6 +50,9 @@ export function ProfilePage({
   const [loadedMoney, setLoadedMoney] = useState(() => moneyFields(profile));
   const [balance, setBalance] = useState(loadedMoney.balance);
   const [target, setTarget] = useState(loadedMoney.target);
+  // Nutrition targets: the same user_goals row onboarding saved.
+  const [loadedGoals, setLoadedGoals] = useState(() => goalValues(null));
+  const [goals, setGoals] = useState(loadedGoals);
   const [loading, setLoading] = useState(true);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -41,11 +63,14 @@ export function ProfilePage({
   useEffect(() => {
     let active = true;
     // `profile` was read at sign-in; meals logged since then have changed the balance.
-    void Promise.all([fetchPreferences(), fetchProfile()])
-      .then(([savedPreferences, current]) => {
+    void Promise.all([fetchPreferences(), fetchProfile(), fetchGoals()])
+      .then(([savedPreferences, current, savedGoals]) => {
         if (!active) return;
         setPreferences({ ...EMPTY_PREFERENCES, ...savedPreferences });
         setPreferencesLoaded(true);
+        const goalText = goalValues(savedGoals);
+        setLoadedGoals(goalText);
+        setGoals(goalText);
         if (current) {
           const money = moneyFields(current);
           setLoadedMoney(money);
@@ -82,19 +107,27 @@ export function ProfilePage({
     event.preventDefault();
     setError("");
     setNotice("");
-    const moneyError = validateProfileMoney(balance, target);
+    const moneyError = validateProfileMoney(balance, target, loadedMoney);
     if (moneyError) {
       setError(moneyError);
       return;
     }
+    const goalError = validateGoalEdits(loadedGoals, goals);
+    if (goalError) {
+      setError(goalError.message);
+      return;
+    }
     const money = changedMoney(loadedMoney, { balance, target });
+    const goalChanges = changedGoals(loadedGoals, goals);
     setSaving(true);
     try {
       await Promise.all([
         Object.keys(money).length > 0 ? updateProfile(money) : null,
+        Object.keys(goalChanges).length > 0 ? saveGoals(goalChanges) : null,
         updatePreferences(preferences),
       ]);
       setLoadedMoney({ balance, target });
+      setLoadedGoals(goals);
       setNotice("Preferences saved.");
       onProfileChanged();
     } catch (err) {
@@ -146,6 +179,29 @@ export function ProfilePage({
                 </span>
               </label>
             </div>
+
+            <fieldset className="choice-group">
+              <legend>Nutrition targets</legend>
+              <div className="profile-metrics">
+                {GOAL_FIELDS.map((name) => (
+                  <label key={name}>
+                    {GOAL_LABELS[name][0]}
+                    <span className="currency-input">
+                      <input
+                        value={goals[name]}
+                        inputMode="numeric"
+                        aria-label={`Daily ${GOAL_LABELS[name][0].toLowerCase()} target`}
+                        onChange={(event) =>
+                          setGoals((current) => ({ ...current, [name]: event.target.value }))
+                        }
+                      />
+                      {GOAL_LABELS[name][1]}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="field-helper">Daily targets. Recommendations use them as soon as you save.</p>
+            </fieldset>
 
             <fieldset className="choice-group">
               <legend>Your Goals &amp; Dietary</legend>

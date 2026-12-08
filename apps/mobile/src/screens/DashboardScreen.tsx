@@ -34,6 +34,7 @@ import { NutritionRing } from "../components/NutritionRing";
 import { NutritionSheet } from "../components/NutritionSheet";
 import { Page } from "../components/Page";
 import { Text } from "../components/Text";
+import { TodaysMeals } from "../components/TodaysMeals";
 import { useToast } from "../components/Toast";
 import { useDashboard } from "../hooks/useDashboard";
 import { useMenu } from "../hooks/useMenu";
@@ -60,7 +61,7 @@ export function DashboardScreen({
   const { palette } = useTheme();
   const { user } = useAuth();
   const toast = useToast();
-  const { data, error, logging, reload, addMeal } = useDashboard(refreshKey);
+  const { data, error, logging, reload, addMeal, removeLog } = useDashboard(refreshKey);
   const menu = useMenu(refreshKey);
   const saved = useSavedMeals(refreshKey);
   // The hero pick plus up to 3 more for "Best options".
@@ -246,6 +247,16 @@ export function DashboardScreen({
           </>
         )}
       </View>
+
+      <TodaysMeals
+        logs={data?.recent_logs ?? []}
+        onRemove={removeLog}
+        onRemoved={(message) => {
+          toast(message);
+          // Spending and nutrition left for today changed, so the picks may too.
+          void recs.reload();
+        }}
+      />
 
       {recs.loading && recommendations.length === 0 && <Helper tone="muted">Loading meal recommendations…</Helper>}
       {emptyReason && (

@@ -7,7 +7,6 @@ export interface Goals {
   protein_g: number | null;
   carbs_g: number | null;
   fat_g: number | null;
-  fiber_g: number | null;
 }
 
 export interface Totals {
@@ -15,7 +14,6 @@ export interface Totals {
   protein_g: number;
   carbs_g: number;
   fat_g: number;
-  fiber_g: number;
   spent: number;
 }
 
@@ -24,8 +22,8 @@ export interface DashboardData {
   goals: Goals | null;
   today: Totals;
   week: Totals;
-  recent_logs?: MealLogInput[];
-  week_logs?: MealLogInput[];
+  recent_logs?: MealLog[];
+  week_logs?: MealLog[];
 }
 
 export interface MealLogInput {
@@ -38,8 +36,15 @@ export interface MealLogInput {
   protein_g?: number;
   carbs_g?: number;
   fat_g?: number;
-  fiber_g?: number;
   eaten_at?: string;
+}
+
+// A saved log as the API returns it. dining_dollars_charged is what logging it took off the
+// Dining Dollars balance (0 at a location that doesn't take them); null for a log made before
+// charges were recorded, which is removed without a refund.
+export interface MealLog extends MealLogInput {
+  id: string;
+  dining_dollars_charged?: number | null;
 }
 
 export interface ProfileInput {
@@ -53,7 +58,6 @@ export interface GoalsInput {
   protein_g?: number;
   carbs_g?: number;
   fat_g?: number;
-  fiber_g?: number;
 }
 
 export interface UserPreferences {
@@ -83,6 +87,5 @@ export interface SavedMeal {
     protein_g: number | null;
     carbs_g: number | null;
     fat_g: number | null;
-    fiber_g: number | null;
   } | null;
 }

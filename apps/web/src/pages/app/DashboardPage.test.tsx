@@ -130,9 +130,10 @@ describe("DashboardPage recommendations", () => {
   });
 
   it("shows 'No goal' instead of a dash for a nutrient without a goal", async () => {
+    mocked.fetchDashboard.mockResolvedValue({ ...DASHBOARD, goals: { ...DASHBOARD.goals!, carbs_g: null } });
     renderDashboard();
-    const fiber = (await screen.findAllByText("Fiber")).map((el) => el.closest("button")).find(Boolean)!;
-    await waitFor(() => expect(within(fiber).getByText("0g · no goal")).toBeTruthy());
+    const carbs = (await screen.findAllByText("Carbs")).map((el) => el.closest("button")).find(Boolean)!;
+    await waitFor(() => expect(within(carbs).getByText("0g · no goal")).toBeTruthy());
   });
 
   it("shows the macro ring legend and colors each Nutrient Summary bar by nutrient", async () => {
@@ -140,26 +141,108 @@ describe("DashboardPage recommendations", () => {
     expect(await screen.findByText(/^Protein · \d+ kcal$/)).toBeTruthy();
     expect(screen.getByText(/^Carbs · \d+ kcal$/)).toBeTruthy();
     expect(screen.getByText(/^Fat · \d+ kcal$/)).toBeTruthy();
-    expect(screen.getAllByText("Fiber")).toHaveLength(1); // only the Nutrient Summary tile
+    expect(screen.queryByText("Fiber")).toBeNull(); // fiber isn't tracked
     const bars = Array.from(document.querySelectorAll<HTMLElement>(".summary-progress i")).map((bar) => bar.style.background);
-    expect(bars).toEqual(["protein", "carbs", "fat", "fiber"].map((color) => `var(--macro-${color})`));
+    expect(bars).toEqual(["protein", "carbs", "fat"].map((color) => `var(--macro-${color})`));
   });
 });
 
 describe("DashboardPage nutrients that no logged meal lists", () => {
-  it("shows fiber as unavailable instead of 0g, on the tile and in the sheet", async () => {
+  it("shows a nutrient as unavailable instead of 0g, on the tile and in the sheet", async () => {
     mocked.fetchDashboard.mockResolvedValue({
       ...DASHBOARD,
       today: { ...DASHBOARD.today, protein_g: 20 },
-      recent_logs: [{ name: "Turkey", protein_g: 20 }],
+      recent_logs: [{ id: "log-turkey", name: "Turkey", protein_g: 20 }],
     });
     renderDashboard();
-    const fiber = await screen.findByRole("button", { name: /^Fiber ?unavailable$/ });
+    const fat = await screen.findByRole("button", { name: /^Fat ?unavailable$/ });
     expect(screen.getByRole("button", { name: /^Protein ?20 \/ 80g$/ })).toBeTruthy();
-    await userEvent.click(fiber);
+    await userEvent.click(fat);
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText("unavailable")).toBeTruthy();
-    expect(within(sheet).getByText("Fiber is unavailable for the meals you logged today.")).toBeTruthy();
+    expect(within(sheet).getByText("Fat is unavailable for the meals you logged today.")).toBeTruthy();
     expect(within(sheet).queryByText("0g")).toBeNull();
+  });
+});
+
+describe("DashboardPage today's meals", () => {
+  const bowl = { id: "log-bowl", name: "Burrito Bowl", location_name: "Chipotle", price: 9, calories: 650, dining_dollars_charged: 9 };
+  const withBowl = { ...DASHBOARD, recent_logs: [bowl] };
+
+  beforeEach(() => {
+    mocked.fetchDashboard.mockResolvedValue(withBowl);
+  });
+
+  it("lists today's logs and asks before removing one; Cancel changes nothing", async () => {
+    renderDashboard();
+    const list = await screen.findByRole("region", { name: "Today's meals" });
+    expect(within(list).getByText("Burrito Bowl")).toBeTruthy();
+    expect(within(list).getByText("Chipotle · $9.00 · 650 kcal")).toBeTruthy();
+
+    await userEvent.click(within(list).getByRole("button", { name: "Remove Burrito Bowl" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Remove Burrito Bowl?" });
+    expect(within(dialog).getByText(/The \$9\.00 in Dining Dollars it used goes back to your balance/)).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(mocked.deleteMealLog).not.toHaveBeenCalled();
+  });
+
+  it("removes once even when clicked twice, then reloads totals and recommendations", async () => {
+    let finish: (value: { refunded: number }) => void = () => {};
+    mocked.deleteMealLog.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const props = renderDashboard();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Burrito Bowl" }));
+    const dialog = screen.getByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Remove" });
+    await userEvent.click(confirm);
+    await userEvent.click(confirm);
+    expect(within(dialog).getByRole("button", { name: "Removing…" })).toHaveProperty("disabled", true);
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", true);
+    expect(mocked.deleteMealLog).toHaveBeenCalledTimes(1);
+    expect(mocked.deleteMealLog).toHaveBeenCalledWith("log-bowl");
+
+    const dashboardLoads = mocked.fetchDashboard.mock.calls.length;
+    const recommendationLoads = mocked.fetchRecommendations.mock.calls.length;
+    mocked.fetchDashboard.mockResolvedValue(DASHBOARD);
+    finish({ refunded: 9 });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(props.onToast).toHaveBeenCalledWith("Removed Burrito Bowl. $9.00 returned to your Dining Dollars.");
+    expect(mocked.fetchDashboard.mock.calls.length).toBe(dashboardLoads + 1);
+    expect(mocked.fetchRecommendations.mock.calls.length).toBe(recommendationLoads + 1);
+    expect(await screen.findByText("Nothing logged today yet.")).toBeTruthy();
+  });
+
+  it("keeps the dialog open with the error when removing fails, and lets the student retry", async () => {
+    mocked.deleteMealLog
+      .mockRejectedValueOnce(new Error("Something went wrong. Please try again."))
+      .mockResolvedValueOnce({ refunded: 9 });
+    const props = renderDashboard();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Burrito Bowl" }));
+    const dialog = screen.getByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toBe("Something went wrong. Please try again.");
+    expect(props.onToast).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocked.deleteMealLog).toHaveBeenCalledTimes(2);
+    expect(props.onToast).toHaveBeenCalledWith("Removed Burrito Bowl. $9.00 returned to your Dining Dollars.");
+  });
+
+  it("treats a log that was already removed as removed and reloads", async () => {
+    mocked.deleteMealLog.mockRejectedValue(new Error("Meal log not found"));
+    const props = renderDashboard();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Burrito Bowl" }));
+    const loads = mocked.fetchDashboard.mock.calls.length;
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(props.onToast).toHaveBeenCalledWith("That meal was already removed."));
+    expect(mocked.fetchDashboard.mock.calls.length).toBe(loads + 1);
+  });
+
+  it("says the balance won't change for a log made before charges were recorded", async () => {
+    mocked.fetchDashboard.mockResolvedValue({ ...DASHBOARD, recent_logs: [{ ...bowl, dining_dollars_charged: null }] });
+    renderDashboard();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Burrito Bowl" }));
+    expect(within(screen.getByRole("alertdialog")).getByText(/balance won't change: this meal was logged before refunds were tracked/)).toBeTruthy();
   });
 });

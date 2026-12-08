@@ -285,11 +285,11 @@ export const PROFILE: Profile = {
   onboarding_completed: true,
 };
 
-const zeroTotals = { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, spent: 0 };
+const zeroTotals = { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, spent: 0 };
 
 export const DASHBOARD: DashboardData = {
   profile: PROFILE,
-  goals: { calories: 2000, protein_g: 80, carbs_g: 240, fat_g: 90, fiber_g: null },
+  goals: { calories: 2000, protein_g: 80, carbs_g: 240, fat_g: 90 },
   today: zeroTotals,
   week: zeroTotals,
   recent_logs: [],

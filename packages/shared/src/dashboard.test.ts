@@ -9,7 +9,6 @@ const totals = (calories: number, protein_g: number, spent: number) => ({
   protein_g,
   carbs_g: 0,
   fat_g: 0,
-  fiber_g: 0,
   spent,
 });
 
@@ -21,7 +20,7 @@ const data: DashboardData = {
     daily_spending_target: 20,
     onboarding_completed: true,
   },
-  goals: { calories: 2000, protein_g: 100, carbs_g: null, fat_g: 70, fiber_g: null },
+  goals: { calories: 2000, protein_g: 100, carbs_g: null, fat_g: 70 },
   today: totals(1200.4, 60, 16),
   week: totals(9000, 400, 90),
 };

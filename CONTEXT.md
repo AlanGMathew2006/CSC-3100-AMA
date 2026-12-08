@@ -63,6 +63,10 @@ Confirmed decisions:
 6. Student saves or logs a meal.
 7. The dashboard updates the remaining Dining Dollar balance and
    daily/weekly nutrition progress.
+8. A meal logged by mistake can be removed from Today's meals on
+   the dashboard (after a confirmation). Its Dining Dollar charge
+   is refunded once, unless the balance was typed in again after
+   the charge.
 
 # Important alternate states:
 
@@ -238,8 +242,9 @@ Use these core concepts consistently:
 
 - profiles: user identity, Dining Dollar balance, daily spending
   target, onboarding status.
-- user_goals: calorie, protein, carbohydrate, fat, and optional
-  fiber targets.
+- user_goals: calorie, protein, carbohydrate, and fat targets, set
+  in onboarding and editable on the Profile tab (the old fiber_g
+  column is no longer used).
 - user_preferences: dietary restrictions, allergens,
   cuisine/location preferences, excluded foods.
 - dining_locations: campus location names and hours.

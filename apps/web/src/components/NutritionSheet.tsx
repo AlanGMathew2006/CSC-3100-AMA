@@ -1,11 +1,10 @@
 import type { MealLogInput } from "@csc-3100-ama/shared";
 
-type NutrientKey = "protein_g" | "carbs_g" | "fat_g" | "fiber_g";
+type NutrientKey = "protein_g" | "carbs_g" | "fat_g";
 const labels: Record<NutrientKey, string> = {
   protein_g: "Protein",
   carbs_g: "Carbs",
   fat_g: "Fat",
-  fiber_g: "Fiber",
 };
 const sourceIcon = (name: string, nutrient: NutrientKey) => {
   if (/chicken|bowl/i.test(name)) return "/assets/figma/circle-x.svg";

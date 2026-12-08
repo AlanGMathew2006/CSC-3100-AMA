@@ -1,5 +1,5 @@
 import { recommendationLog, type RecommendationsResponse } from "@csc-3100-ama/shared";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { api } from "../lib/api";
 import {
   DASHBOARD,
@@ -20,6 +20,7 @@ jest.mock("../lib/api", () => ({
     fetchRecommendations: jest.fn(),
     fetchPreferences: jest.fn(),
     logMeal: jest.fn(),
+    deleteMealLog: jest.fn(),
   },
 }));
 jest.mock("../auth/AuthProvider", () => ({
@@ -34,10 +35,10 @@ const mocked = jest.mocked(api);
 const dashboard = {
   ...DASHBOARD,
   profile: { ...PROFILE, dining_dollars_balance: 120.5, daily_spending_target: 20 },
-  today: { calories: 1200.4, protein_g: 60, carbs_g: 100, fat_g: 30, fiber_g: 0, spent: 16 },
-  week: { calories: 9000, protein_g: 400, carbs_g: 700, fat_g: 250, fiber_g: 20, spent: 90 },
-  goals: { calories: 2000, protein_g: 100, carbs_g: 250, fat_g: 70, fiber_g: null },
-  recent_logs: [{ name: "Chicken Bowl", protein_g: 40, carbs_g: 50, fat_g: 10, fiber_g: 0 }],
+  today: { calories: 1200.4, protein_g: 60, carbs_g: 100, fat_g: 30, spent: 16 },
+  week: { calories: 9000, protein_g: 400, carbs_g: 700, fat_g: 250, spent: 90 },
+  goals: { calories: 2000, protein_g: 100, carbs_g: 250, fat_g: 70 },
+  recent_logs: [{ id: "log-bowl", name: "Chicken Bowl", protein_g: 40, carbs_g: 50, fat_g: 10 }],
 };
 
 async function renderDashboard() {
@@ -53,6 +54,7 @@ beforeEach(() => {
   mocked.fetchRecommendations.mockReset().mockResolvedValue(RECOMMENDATIONS);
   mocked.fetchPreferences.mockReset().mockResolvedValue({ ...PREFERENCES, budget_alerts_enabled: true });
   mocked.logMeal.mockReset().mockResolvedValue({});
+  mocked.deleteMealLog.mockReset();
 });
 
 describe("DashboardScreen nutrition ring", () => {
@@ -63,7 +65,7 @@ describe("DashboardScreen nutrition ring", () => {
     expect(await screen.findByText("Protein · 240 kcal")).toBeTruthy();
     expect(screen.getByText("Carbs · 400 kcal")).toBeTruthy();
     expect(screen.getByText("Fat · 270 kcal")).toBeTruthy();
-    expect(screen.getAllByText("Fiber")).toHaveLength(1); // only the Nutrient Summary tile
+    expect(screen.queryByText(/Fiber/)).toBeNull(); // fiber isn't tracked
     expect(screen.getAllByTestId(/^ring-segment-/)).toHaveLength(3);
   });
 });
@@ -166,8 +168,7 @@ describe("DashboardScreen nutrition and Dining Dollars", () => {
     expect(screen.getByText("Calories Remaining")).toBeTruthy();
     expect(screen.getByText("1,200 / 2,000 kcal")).toBeTruthy();
     expect(screen.getByText("60 / 100g")).toBeTruthy();
-    // No fiber goal.
-    expect(screen.getByText("0g · no goal")).toBeTruthy();
+    expect(screen.queryByText(/Fiber/)).toBeNull(); // fiber isn't tracked
     expect(screen.getByText("$120.50")).toBeTruthy();
     expect(screen.getByText("$16.00 of $20.00 target spent today")).toBeTruthy();
     expect(screen.getByText("Near target")).toBeTruthy();
@@ -206,17 +207,18 @@ describe("DashboardScreen nutrition and Dining Dollars", () => {
     expect(sheet).toBeTruthy();
     expect(screen.getByText("40g protein")).toBeTruthy();
     expect(screen.getByText("40g remaining")).toBeTruthy();
-    expect(within(screen.getByText("Chicken Bowl").parent as never).queryByText("Chicken Bowl")).toBeTruthy();
+    // Once in Today's meals and once as the sheet's top source.
+    expect(screen.getAllByText("Chicken Bowl")).toHaveLength(2);
   });
 
-  it("shows fiber as unavailable when no logged meal lists it", async () => {
+  it("shows a nutrient as unavailable when no logged meal lists it", async () => {
     mocked.fetchDashboard.mockResolvedValue({
       ...dashboard,
-      recent_logs: [{ name: "Chicken Bowl", protein_g: 40, carbs_g: 50, fat_g: 10 }],
+      recent_logs: [{ id: "log-bowl", name: "Chicken Bowl", protein_g: 40, carbs_g: 50 }],
     });
     await renderDashboard();
-    await fireEvent.press(await screen.findByRole("button", { name: "Fiber unavailable" }));
-    expect(screen.getByText("Fiber is unavailable for the meals you logged today.")).toBeTruthy();
+    await fireEvent.press(await screen.findByRole("button", { name: "Fat unavailable" }));
+    expect(screen.getByText("Fat is unavailable for the meals you logged today.")).toBeTruthy();
     expect(screen.queryByText("0g")).toBeNull();
   });
 
@@ -226,5 +228,73 @@ describe("DashboardScreen nutrition and Dining Dollars", () => {
     expect(await screen.findByText(/Your session expired/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Retry" }));
     await waitFor(() => expect(mocked.fetchDashboard).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("DashboardScreen today's meals", () => {
+  const bowl = {
+    id: "log-bowl",
+    name: "Burrito Bowl",
+    location_name: "Chipotle",
+    price: 9,
+    calories: 650,
+    dining_dollars_charged: 9,
+  };
+
+  beforeEach(() => {
+    mocked.fetchDashboard.mockResolvedValue({ ...dashboard, recent_logs: [bowl] });
+  });
+
+  it("lists today's logs and asks before removing one; Cancel changes nothing", async () => {
+    await renderDashboard();
+    expect(await screen.findByText("Chipotle · $9.00 · 650 kcal")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove Burrito Bowl" }));
+    expect(screen.getByText("Remove Burrito Bowl?")).toBeTruthy();
+    expect(screen.getByText(/The \$9\.00 in Dining Dollars it used goes back to your balance/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Remove Burrito Bowl?")).toBeNull();
+    expect(mocked.deleteMealLog).not.toHaveBeenCalled();
+  });
+
+  it("removes once even when tapped twice, then reloads totals and recommendations", async () => {
+    let finish: (value: { refunded: number }) => void = () => {};
+    mocked.deleteMealLog.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await renderDashboard();
+    await fireEvent.press(await screen.findByRole("button", { name: "Remove Burrito Bowl" }));
+    const confirm = screen.getByRole("button", { name: "Remove" });
+    await fireEvent.press(confirm);
+    await fireEvent.press(confirm);
+    expect(screen.getByRole("button", { name: "Removing…" }).props.accessibilityState).toEqual({ disabled: true });
+    expect(mocked.deleteMealLog).toHaveBeenCalledTimes(1);
+    expect(mocked.deleteMealLog).toHaveBeenCalledWith("log-bowl");
+
+    const dashboardLoads = mocked.fetchDashboard.mock.calls.length;
+    const recommendationLoads = mocked.fetchRecommendations.mock.calls.length;
+    mocked.fetchDashboard.mockResolvedValue({ ...dashboard, recent_logs: [] });
+    finish({ refunded: 9 });
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith("Removed Burrito Bowl. $9.00 returned to your Dining Dollars."));
+    expect(screen.queryByText("Remove Burrito Bowl?")).toBeNull();
+    expect(mocked.fetchDashboard.mock.calls.length).toBe(dashboardLoads + 1);
+    expect(mocked.fetchRecommendations.mock.calls.length).toBe(recommendationLoads + 1);
+    expect(await screen.findByText("Nothing logged today yet.")).toBeTruthy();
+  });
+
+  it("keeps the dialog open with the error when removing fails", async () => {
+    mocked.deleteMealLog.mockRejectedValue(new Error("Something went wrong. Please try again."));
+    await renderDashboard();
+    await fireEvent.press(await screen.findByRole("button", { name: "Remove Burrito Bowl" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("Something went wrong. Please try again.")).toBeTruthy();
+    expect(screen.getByText("Remove Burrito Bowl?")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove" }).props.accessibilityState).toEqual({ disabled: false });
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it("treats a log that was already removed as removed", async () => {
+    mocked.deleteMealLog.mockRejectedValue(new Error("Meal log not found"));
+    await renderDashboard();
+    await fireEvent.press(await screen.findByRole("button", { name: "Remove Burrito Bowl" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith("That meal was already removed."));
   });
 });
