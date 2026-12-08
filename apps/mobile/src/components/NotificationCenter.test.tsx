@@ -80,8 +80,16 @@ describe("NotificationCenter (mobile)", () => {
     await render(show(1, onNavigate));
     await openSheet();
     await fireEvent.press(await screen.findByRole("button", { name: "Log a meal" }));
-    expect(onNavigate).toHaveBeenCalledWith("Explore");
+    expect(onNavigate).toHaveBeenCalledWith("Explore", undefined);
     expect(mocked.updateNotification).toHaveBeenCalledWith("n2", { read: true });
+  });
+
+  it("opens the budget warning straight to Profile's Dining Dollars", async () => {
+    const onNavigate = jest.fn();
+    await render(show(1, onNavigate));
+    await openSheet();
+    await fireEvent.press(await screen.findByRole("button", { name: "Review budget settings" }));
+    expect(onNavigate).toHaveBeenCalledWith("Profile", "dollars");
   });
 
   it("shows the empty state with the spending-pace status, and errors with Retry", async () => {

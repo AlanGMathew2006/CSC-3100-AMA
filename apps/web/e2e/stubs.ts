@@ -22,13 +22,15 @@ export interface Backend {
   failNextLog: boolean;
   // POST /api/onboarding/complete bodies; the profile reads as onboarded once one arrives.
   onboarding: unknown[];
+  // PATCH /api/profile bodies; later reads of the profile include them.
+  profileUpdates: Record<string, unknown>[];
 }
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 export async function stubBackend(page: Page, { onboarded = true } = {}): Promise<Backend> {
-  const backend: Backend = { logs: [], failNextLog: false, onboarding: [] };
+  const backend: Backend = { logs: [], failNextLog: false, onboarding: [], profileUpdates: [] };
 
   await page.addInitScript(
     ([key, user, expiresAt]) => {
@@ -59,8 +61,14 @@ export async function stubBackend(page: Page, { onboarded = true } = {}): Promis
     const path = new URL(request.url()).pathname;
     const method = request.method();
     if (path === "/api/profile") {
-      return json(route, { ...PROFILE, onboarding_completed: onboarded || backend.onboarding.length > 0 });
+      if (method === "PATCH") backend.profileUpdates.push(JSON.parse(request.postData() ?? "{}"));
+      return json(route, {
+        ...PROFILE,
+        ...Object.assign({}, ...backend.profileUpdates),
+        onboarding_completed: onboarded || backend.onboarding.length > 0,
+      });
     }
+    if (path === "/api/goals" && method === "GET") return json(route, DASHBOARD.goals);
     if (path === "/api/onboarding/complete" && method === "POST") {
       backend.onboarding.push(JSON.parse(request.postData() ?? "{}"));
       return json(route, null);

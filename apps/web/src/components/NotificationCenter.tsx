@@ -1,12 +1,13 @@
 import {
   NOTIFICATION_ACTION_LABELS,
+  NOTIFICATION_ACTION_SECTION,
   notificationTime,
   unreadCount,
   type NotificationAction,
 } from "@csc-3100-ama/shared";
 import { useState } from "react";
 import { useNotifications } from "../hooks/useNotifications";
-import type { AppTab } from "./BottomNav";
+import type { AppTab, NavigateTo } from "./BottomNav";
 
 const ACTION_TABS: Record<NotificationAction, AppTab> = { budget: "profile", log_meal: "explore" };
 
@@ -17,7 +18,7 @@ export function NotificationCenter({
   onNavigate,
 }: {
   refreshKey: unknown;
-  onNavigate: (tab: AppTab) => void;
+  onNavigate: NavigateTo;
 }) {
   const { data, loading, error, reload, markRead, dismiss } = useNotifications(refreshKey);
   const [open, setOpen] = useState(false);
@@ -106,7 +107,7 @@ export function NotificationCenter({
                             onClick={() => {
                               void markRead(notification.id);
                               close();
-                              onNavigate(ACTION_TABS[action]);
+                              onNavigate(ACTION_TABS[action], NOTIFICATION_ACTION_SECTION[action]);
                             }}
                           >
                             {NOTIFICATION_ACTION_LABELS[action]}

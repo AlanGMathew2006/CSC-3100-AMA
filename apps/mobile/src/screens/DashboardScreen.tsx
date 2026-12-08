@@ -26,7 +26,7 @@ import {
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
-import type { AppTab } from "../components/BottomTabBar";
+import type { NavigateTo } from "../components/BottomTabBar";
 import { Helper, LinkText } from "../components/FormFields";
 import { InitialsAvatar } from "../components/InitialsAvatar";
 import { MacroMatchSummary } from "../components/MacroMatchSummary";
@@ -56,7 +56,7 @@ export function DashboardScreen({
   onOpenRecommendation: (rec: Recommendation) => void;
   // A single-item recommendation opens that meal's details (like the web); several items open the recommendation.
   onOpenMeal?: (item: MenuItem) => void;
-  onNavigate: (tab: AppTab) => void;
+  onNavigate: NavigateTo;
   refreshKey?: number;
 }) {
   const styles = useStyles(makeStyles);

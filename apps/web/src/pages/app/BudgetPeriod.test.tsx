@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import { PREFERENCES, PROFILE } from "../../test/fixtures";
 import { enterMoney, finishOnboarding, nextStep, startOnboarding } from "../../test/onboarding";
+import { openSection, renderProfile as renderList, saveSection as save } from "../../test/profile";
 import { OnboardingPage } from "./OnboardingPage";
-import { ProfilePage } from "./ProfilePage";
 
 // The API layer is mocked; no network, no Supabase. Only Date is faked, to fix "today".
 vi.mock("../../lib/api");
@@ -25,6 +25,7 @@ beforeEach(() => {
   mocked.updatePreferences.mockResolvedValue(PREFERENCES);
   mocked.fetchGoals.mockResolvedValue(null);
   mocked.fetchMealLogs.mockResolvedValue([]);
+  mocked.fetchLocations.mockResolvedValue([]);
   mocked.updateProfile.mockReset().mockResolvedValue(PROFILE);
   mocked.fetchProfile.mockResolvedValue({ ...PROFILE, dining_dollars_balance: 605, daily_spending_target: 25 });
 });
@@ -33,11 +34,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// Opens Profile's Dining Dollars section.
 const renderProfile = async () => {
-  render(<ProfilePage profile={PROFILE} onNavigate={vi.fn()} onProfileChanged={vi.fn()} />);
-  await screen.findByLabelText("Term");
+  renderList();
+  await openSection("Dining Dollars");
 };
-const save = () => userEvent.click(screen.getByRole("button", { name: "Save preferences" }));
 
 describe("Profile: Dining Dollars period", () => {
   it("shows a setup message until a term is chosen; choosing one prefills its dates and suggests a budget", async () => {
@@ -83,8 +84,8 @@ describe("Profile: Dining Dollars period", () => {
     await renderProfile();
     expect(input("End date").value).toBe("2027-05-14");
     expect(screen.getByText("Edited from the official Spring 2027 dates (Jan 25, 2027 – May 25, 2027).")).toBeTruthy();
-    await save();
-    await waitFor(() => expect(mocked.updatePreferences).toHaveBeenCalled());
+    // Nothing edited, so there's nothing to save.
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
 

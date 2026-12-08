@@ -1,22 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import { api } from "../lib/api";
-import { PREFERENCES, PROFILE } from "../test/fixtures";
-import { ThemeProvider } from "../theme";
-import { ProfileScreen } from "./ProfileScreen";
+import { PREFERENCES } from "../test/fixtures";
+import { mockProfileApi, openSection, renderProfile as renderList, saveSection as save } from "../test/profile";
 
 // The API layer is mocked; no network, no Supabase.
-jest.mock("../lib/api", () => ({
-  api: {
-    fetchPreferences: jest.fn(),
-    fetchProfile: jest.fn(),
-    fetchGoals: jest.fn(),
-    fetchMealLogs: jest.fn(),
-    saveGoals: jest.fn(),
-    updatePreferences: jest.fn(),
-    updateProfile: jest.fn(),
-  },
-}));
+jest.mock("../lib/api", () => jest.requireActual("../test/apiMock").profileApiMock());
 jest.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({ user: { email: "student@example.com", user_metadata: {} }, signOut: jest.fn() }),
 }));
@@ -24,29 +13,21 @@ const mocked = jest.mocked(api);
 const notifications = jest.mocked(Notifications);
 
 beforeEach(() => {
-  mocked.fetchPreferences.mockReset().mockResolvedValue(PREFERENCES);
-  mocked.fetchProfile.mockReset().mockResolvedValue(PROFILE);
-  mocked.fetchGoals.mockReset().mockResolvedValue(null);
-  mocked.fetchMealLogs.mockReset().mockResolvedValue([]);
-  mocked.updatePreferences.mockReset().mockResolvedValue(PREFERENCES);
-  mocked.updateProfile.mockReset().mockResolvedValue(PROFILE);
+  mockProfileApi();
 });
 
+// Opens the Meal reminders section.
 async function renderProfile() {
-  await render(
-    <ThemeProvider>
-      <ProfileScreen profile={PROFILE} onProfileChanged={jest.fn()} />
-    </ThemeProvider>,
-  );
-  await screen.findByRole("header", { name: "Meal reminders" });
+  await renderList();
+  await openSection("Meal reminders");
 }
 const time = (slot: string) => screen.getByLabelText(`${slot} reminder time`);
-const save = () => fireEvent.press(screen.getByRole("button", { name: "Save preferences" }));
 
 describe("ProfileScreen meal reminders and budget alerts", () => {
   it("explains budget alerts as tracked estimates, and how phone reminders work", async () => {
-    await renderProfile();
-    expect(screen.getByText(/not your\s+Cal Poly account/)).toBeTruthy();
+    await renderList();
+    expect(await screen.findByText(/not your\s+Cal Poly account/)).toBeTruthy();
+    await openSection("Meal reminders");
     expect(screen.getByText(/come as phone notifications at these times, even when the app is closed/)).toBeTruthy();
     expect(screen.getByText(/open the app at least once a week/)).toBeTruthy();
   });
@@ -61,12 +42,12 @@ describe("ProfileScreen meal reminders and budget alerts", () => {
     await save();
     await waitFor(() =>
       expect(mocked.updatePreferences).toHaveBeenCalledWith(
-        expect.objectContaining({
+        {
           meal_reminder_days: ["mon", "fri"],
           breakfast_reminder: null,
           lunch_reminder: "12:30",
           dinner_reminder: null,
-        }),
+        },
       ),
     );
   });
@@ -88,14 +69,16 @@ describe("ProfileScreen meal reminders and budget alerts", () => {
     notifications.getPermissionsAsync.mockResolvedValue({ status: "undetermined" } as never);
     notifications.requestPermissionsAsync.mockResolvedValue({ status: "granted" } as never);
     await renderProfile();
+    // Days alone set no reminder, so there's nothing to ask about.
+    await fireEvent.press(screen.getByRole("button", { name: "Wed" }));
     await save();
-    await waitFor(() => expect(mocked.updatePreferences).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Meal reminders saved.")).toBeTruthy();
     expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled();
 
+    await openSection("Meal reminders");
     await fireEvent.changeText(time("Lunch"), "12:30");
-    await fireEvent.press(screen.getByRole("button", { name: "Mon" }));
     await save();
-    expect(await screen.findByText("Preferences saved. Meal reminders are scheduled on this phone.")).toBeTruthy();
+    expect(await screen.findByText("Meal reminders saved. They're scheduled on this phone.")).toBeTruthy();
     expect(notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
   });
 
@@ -107,7 +90,11 @@ describe("ProfileScreen meal reminders and budget alerts", () => {
     await fireEvent.changeText(time("Dinner"), "6:00");
     await fireEvent.press(screen.getByRole("button", { name: "Tue" }));
     await save();
-    expect(await screen.findByText(/Notifications are off for PolyProvision, so reminders only show in the app/)).toBeTruthy();
+    expect(await screen.findByText(/^Meal reminders saved\. Notifications are off for PolyProvision, so reminders only show in the app/)).toBeTruthy();
+    // The section says so too when it's opened again (the phone now reports the refusal).
+    notifications.getPermissionsAsync.mockResolvedValue({ status: "denied" } as never);
+    await openSection("Meal reminders");
+    expect(await screen.findByText(/^Notifications are off for PolyProvision/)).toBeTruthy();
   });
 
   it("takes 12-hour times with AM/PM and saves them as 24-hour", async () => {
@@ -127,9 +114,12 @@ describe("ProfileScreen meal reminders and budget alerts", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Dinner PM" }));
     await save();
     await waitFor(() =>
-      expect(mocked.updatePreferences).toHaveBeenCalledWith(
-        expect.objectContaining({ breakfast_reminder: "07:15", lunch_reminder: "12:00", dinner_reminder: "18:30" }),
-      ),
+      expect(mocked.updatePreferences).toHaveBeenCalledWith({
+        meal_reminder_days: ["wed"],
+        breakfast_reminder: "07:15",
+        lunch_reminder: "12:00",
+        dinner_reminder: "18:30",
+      }),
     );
   });
 });

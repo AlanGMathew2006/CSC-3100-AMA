@@ -17,7 +17,7 @@ export function greeting(hour: number): string {
   return "Good evening";
 }
 
-interface UserLike {
+export interface UserLike {
   email?: string | null;
   user_metadata?: Record<string, unknown> | null;
 }

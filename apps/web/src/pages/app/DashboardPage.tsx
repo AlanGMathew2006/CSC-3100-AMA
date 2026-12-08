@@ -24,7 +24,7 @@ import {
   type UserPreferences,
 } from "@csc-3100-ama/shared";
 import { useAuth } from "../../auth/AuthProvider";
-import { BottomNav, type AppTab } from "../../components/BottomNav";
+import { BottomNav, type NavigateTo } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
 import { InitialsAvatar } from "../../components/InitialsAvatar";
 import { MacroMatchSummary } from "../../components/MacroMatch";
@@ -45,7 +45,7 @@ export function DashboardPage({
   onSelectRecommendation,
   onToast,
 }: {
-  onNavigate: (tab: AppTab) => void;
+  onNavigate: NavigateTo;
   onSelectMeal: (item: MenuItem) => void;
   onSelectRecommendation: (rec: Recommendation) => void;
   onToast: (message: string) => void;

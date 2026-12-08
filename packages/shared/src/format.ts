@@ -7,3 +7,6 @@ export const UNAVAILABLE = "unavailable";
 export function formatAmount(value: number | null | undefined, unit = ""): string {
   return value == null ? UNAVAILABLE : `${Math.round(Number(value))}${unit}`;
 }
+
+// "A, B, C", or `empty` when there's nothing to list.
+export const listOr = (items: string[], empty: string) => (items.length ? items.join(", ") : empty);

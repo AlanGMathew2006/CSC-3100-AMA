@@ -3,6 +3,7 @@ import type { Goals, GoalsInput, UserPreferences } from "./dashboard-types.js";
 import type { MoneyFields } from "./profile-money.js";
 import { allergenLabel } from "./allergens.js";
 import { money } from "./dashboard.js";
+import { listOr } from "./format.js";
 import {
   CUSTOM_TERM,
   formatDateRange,
@@ -170,7 +171,6 @@ export interface OnboardingChoices {
   excludedFoods: string[];
 }
 
-const listOr = (items: string[], empty: string) => (items.length ? items.join(", ") : empty);
 
 // The Review step: one entry per step with its answers, in plain text.
 export function onboardingReview(

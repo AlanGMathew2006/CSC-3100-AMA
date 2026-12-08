@@ -1,4 +1,8 @@
+import type { ProfileSectionId } from "@csc-3100-ama/shared";
+
 export type AppTab = "home" | "explore" | "saved" | "profile";
+// Opens a tab; for Profile, optionally straight to one of its sections.
+export type NavigateTo = (tab: AppTab, section?: ProfileSectionId) => void;
 
 interface BottomNavProps {
   active: AppTab;

@@ -15,7 +15,7 @@ import { useProfile } from "./hooks/useProfile";
 import { AuthScreens, type AuthScreen } from "./pages/auth/AuthScreens";
 import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { isSupabaseConfigured } from "./lib/supabase";
-import type { MenuCombo, Recommendation } from "@csc-3100-ama/shared";
+import type { MenuCombo, ProfileSectionId, Recommendation } from "@csc-3100-ama/shared";
 import { ComboDetailPage } from "./pages/app/ComboDetailPage";
 import { DashboardPage } from "./pages/app/DashboardPage";
 import { MealDetailPage } from "./pages/app/MealDetailPage";
@@ -42,6 +42,8 @@ function SignedInApp() {
   // A combo opened from Explore's "Combos & Meals".
   const [selectedCombo, setSelectedCombo] = useState<MenuCombo | null>(null);
   const [toastMessage, setToastMessage] = useState("");
+  // The Profile section a notification opened, e.g. Dining Dollars from "Review budget settings".
+  const [profileSection, setProfileSection] = useState<ProfileSectionId | null>(null);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -65,7 +67,8 @@ function SignedInApp() {
     []
   );
 
-  function navigate(nextTab: AppTab) {
+  function navigate(nextTab: AppTab, section?: ProfileSectionId) {
+    setProfileSection(section ?? null);
     setSelectedMeal(null);
     setSelectedRecommendation(null);
     setSelectedCombo(null);
@@ -148,8 +151,10 @@ function SignedInApp() {
   ) : tab === "profile" ? (
     <ProfilePage
       profile={profile}
+      initialSection={profileSection}
       onNavigate={navigate}
       onProfileChanged={() => void reload()}
+      onToast={onToast}
     />
   ) : (
     <DashboardPage

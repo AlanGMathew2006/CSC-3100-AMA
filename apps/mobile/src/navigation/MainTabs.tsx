@@ -1,16 +1,16 @@
-import type { MenuCombo, MenuItem, Profile, Recommendation } from "@csc-3100-ama/shared";
+import type { MenuCombo, MenuItem, Profile, ProfileSectionId, Recommendation } from "@csc-3100-ama/shared";
 import {
   DefaultTheme,
   NavigationContainer,
   createNavigationContainerRef,
   type NavigatorScreenParams,
 } from "@react-navigation/native";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createBottomTabNavigator, type BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as Notifications from "expo-notifications";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { BottomTabBar, type AppTab } from "../components/BottomTabBar";
+import { BottomTabBar } from "../components/BottomTabBar";
 import { ToastProvider } from "../components/Toast";
 import { configureReminderNotifications, syncReminderNotifications } from "../lib/reminderNotifications";
 import { ComboDetailScreen } from "../screens/ComboDetailScreen";
@@ -42,7 +42,8 @@ type TabParams = {
   Home: NavigatorScreenParams<HomeStackParams> | undefined;
   Explore: undefined;
   Saved: undefined;
-  Profile: undefined;
+  // `section`: open that Profile section (a notification's "Review budget settings").
+  Profile: { section?: ProfileSectionId } | undefined;
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -96,7 +97,7 @@ function DashboardRoute({ navigation }: NativeStackScreenProps<HomeStackParams, 
       refreshKey={refreshKey}
       onOpenRecommendation={(rec) => navigation.navigate("RecommendationDetail", { rec })}
       onOpenMeal={(item) => navigation.navigate("MealDetail", { item })}
-      onNavigate={(tab: AppTab) => navigation.getParent()?.navigate(tab)}
+      onNavigate={(tab, section) => navigation.getParent()?.navigate(tab, section ? { section } : undefined)}
     />
   );
 }
@@ -196,13 +197,19 @@ function SavedStack() {
 
 function ProfileRoute({
   navigation,
+  route,
   ...props
-}: {
-  navigation: Parameters<typeof useRefreshOnFocus>[0];
+}: BottomTabScreenProps<TabParams, "Profile"> & {
   profile: Profile;
   onProfileChanged: () => void;
 }) {
-  return <ProfileScreen {...props} refreshKey={useRefreshOnFocus(navigation)} />;
+  const refreshKey = useRefreshOnFocus(navigation);
+  const requested = route.params?.section;
+  // Clears the request once passed on, so the same section can be asked for again later.
+  useEffect(() => {
+    if (requested) navigation.setParams({ section: undefined });
+  }, [navigation, requested]);
+  return <ProfileScreen {...props} refreshKey={refreshKey} requestedSection={requested} />;
 }
 
 // The four tabs (Home, Explore, Saved, Profile) with the Home stack inside the first one.
@@ -230,9 +237,7 @@ export function MainTabs({
           <Tab.Screen name="Explore" component={ExploreStack} />
           <Tab.Screen name="Saved" component={SavedStack} />
           <Tab.Screen name="Profile">
-            {({ navigation }) => (
-              <ProfileRoute navigation={navigation} profile={profile} onProfileChanged={onProfileChanged} />
-            )}
+            {(props) => <ProfileRoute {...props} profile={profile} onProfileChanged={onProfileChanged} />}
           </Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>

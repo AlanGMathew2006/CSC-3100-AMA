@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import { PREFERENCES, PROFILE } from "../../test/fixtures";
-import { ProfilePage } from "./ProfilePage";
+import { PREFERENCES } from "../../test/fixtures";
+import { mockProfileApi, openSection, renderProfile as renderList, saveSection as save } from "../../test/profile";
 
 // The API layer is mocked; no network, no Supabase.
 vi.mock("../../lib/api");
@@ -13,26 +13,23 @@ vi.mock("../../auth/AuthProvider", () => ({
 const mocked = vi.mocked(api);
 
 beforeEach(() => {
-  mocked.fetchPreferences.mockResolvedValue(PREFERENCES);
-  mocked.updatePreferences.mockReset().mockResolvedValue(PREFERENCES);
-  mocked.fetchGoals.mockResolvedValue(null);
-  mocked.fetchMealLogs.mockResolvedValue([]);
-  mocked.fetchProfile.mockResolvedValue(PROFILE);
-  mocked.updateProfile.mockResolvedValue(PROFILE);
+  mockProfileApi();
 });
 
+// Opens the Meal reminders section.
 const renderProfile = async () => {
-  render(<ProfilePage profile={PROFILE} onNavigate={vi.fn()} onProfileChanged={vi.fn()} />);
+  renderList();
+  await openSection("Meal reminders");
   await screen.findByRole("group", { name: "Meal reminders" });
 };
 const time = (slot: string) => screen.getByLabelText(slot) as HTMLInputElement;
 const day = (name: string) => userEvent.click(screen.getByRole("button", { name }));
-const save = () => userEvent.click(screen.getByRole("button", { name: "Save preferences" }));
 
 describe("Profile: meal reminders and budget alerts", () => {
   it("explains budget alerts as tracked estimates, and that reminders only show while the app is open", async () => {
-    await renderProfile();
-    expect(screen.getByText(/not your Cal Poly account/)).toBeTruthy();
+    renderList();
+    expect(await screen.findByText(/not your Cal Poly account/)).toBeTruthy();
+    await openSection("Meal reminders");
     expect(screen.getByText(/while the app is open\. They aren't sent when it's closed\./)).toBeTruthy();
   });
 
@@ -45,14 +42,12 @@ describe("Profile: meal reminders and budget alerts", () => {
     expect(screen.getByRole("button", { name: "Mon" }).getAttribute("aria-pressed")).toBe("true");
     await save();
     await waitFor(() =>
-      expect(mocked.updatePreferences).toHaveBeenCalledWith(
-        expect.objectContaining({
-          meal_reminder_days: ["mon", "wed"],
-          breakfast_reminder: null,
-          lunch_reminder: "12:30",
-          dinner_reminder: "18:00",
-        }),
-      ),
+      expect(mocked.updatePreferences).toHaveBeenCalledWith({
+        meal_reminder_days: ["mon", "wed"],
+        breakfast_reminder: null,
+        lunch_reminder: "12:30",
+        dinner_reminder: "18:00",
+      }),
     );
   });
 

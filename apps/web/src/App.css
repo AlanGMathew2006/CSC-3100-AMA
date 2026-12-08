@@ -1125,7 +1125,8 @@ button.eye-icon {
   padding: 0 20px 112px;
 }
 
-.app-content > h1 {
+.app-content > h1,
+.profile-section-heading h1 {
   margin: 4px 0 0;
   color: #154734;
   font-size: 20px;
@@ -2827,6 +2828,61 @@ html[data-theme="dark"] .open-badge--unknown {
   color: #fff;
 }
 
+.profile-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #c5b783;
+  border-radius: 13px;
+  background: #fff;
+  text-align: left;
+}
+
+.profile-row > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.profile-row strong {
+  color: #154734;
+  font-size: 13px;
+}
+
+.profile-row small {
+  overflow: hidden;
+  color: #68736d;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-row::after {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-top: 2px solid #68736d;
+  border-right: 2px solid #68736d;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.profile-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .profile-legal {
   display: flex;
   justify-content: center;
@@ -3312,6 +3368,7 @@ html[data-theme="dark"] .profile-content {
 }
 
 html[data-theme="dark"] .app-content > h1,
+html[data-theme="dark"] .profile-section-heading h1,
 html[data-theme="dark"] .section-header,
 html[data-theme="dark"] .profile-summary-card strong,
 html[data-theme="dark"] .meal-card-heading strong,
@@ -3327,6 +3384,7 @@ html[data-theme="dark"] .recent-choice-list b,
 html[data-theme="dark"] .insight-heading,
 html[data-theme="dark"] .insight-meter,
 html[data-theme="dark"] .setting-switch strong,
+html[data-theme="dark"] .profile-row strong,
 html[data-theme="dark"] .theme-setting > strong {
   color: var(--dark-text);
 }
@@ -3337,6 +3395,7 @@ html[data-theme="dark"] .meal-card,
 html[data-theme="dark"] .explore-search,
 html[data-theme="dark"] .profile-summary-card,
 html[data-theme="dark"] .setting-card,
+html[data-theme="dark"] .profile-row,
 html[data-theme="dark"] .currency-input,
 html[data-theme="dark"] .detail-nutrition,
 html[data-theme="dark"] .combo-card,
@@ -3456,6 +3515,7 @@ html[data-theme="dark"] .profile-metrics label,
 html[data-theme="dark"] .choice-group legend,
 html[data-theme="dark"] .profile-setting-section h2,
 html[data-theme="dark"] .setting-switch small,
+html[data-theme="dark"] .profile-row small,
 html[data-theme="dark"] .profile-legal a,
 html[data-theme="dark"] .recent-choice-list span,
 html[data-theme="dark"] .insight-card p,
