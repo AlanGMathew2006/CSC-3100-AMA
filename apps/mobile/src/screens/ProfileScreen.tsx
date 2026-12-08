@@ -11,13 +11,14 @@ import {
   type UserPreferences,
 } from "@csc-3100-ama/shared";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { Helper, LinkText } from "../components/FormFields";
 import { Icon } from "../components/Icon";
 import { InitialsAvatar } from "../components/InitialsAvatar";
 import { Page } from "../components/Page";
 import { PageTitle, tabContent } from "../components/PageTitle";
+import { SettingSwitch } from "../components/SettingSwitch";
 import { Text } from "../components/Text";
 import { useToast } from "../components/Toast";
 import { useLoad } from "../hooks/useAsync";
@@ -208,64 +209,33 @@ export function ProfileScreen({
           {GROUPS.map(([title, ids]) => (
             <View key={title} style={styles.section}>
               {heading(title)}
-              {ids.map(row)}
+              <View style={styles.list}>{ids.map(row)}</View>
             </View>
           ))}
 
           <View style={styles.section}>
             {heading("Notifications")}
-            <View style={styles.settingCard}>
-              <View style={styles.settingCopy}>
-                <Text style={styles.settingTitle}>Budget alerts</Text>
-                <Text style={styles.settingNote}>
-                  Your daily target status on Home, and a warning in notifications if your recent spending would
-                  use up your tracked balance before your period ends. Estimates from what you log here, not your
-                  Cal Poly account.
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel="Budget alerts"
+            <View style={styles.list}>
+              <SettingSwitch
+                label="Budget alerts"
+                detail="Your daily target status on Home, and a warning in notifications if your recent spending would use up your tracked balance before your period ends. Estimates from what you log here, not your Cal Poly account."
                 value={values.preferences.budget_alerts_enabled}
                 disabled={savingSetting}
                 onValueChange={(budget_alerts_enabled) => void saveSetting({ budget_alerts_enabled })}
-                trackColor={{ true: palette.mode === "dark" ? "#2e7d62" : "#154734" }}
               />
+              {row("reminders")}
             </View>
-            {row("reminders")}
           </View>
 
           <View style={styles.section}>
             {heading("Appearance")}
-            <View style={styles.settingCard}>
-              <View style={styles.themeCard}>
-                <Text style={styles.settingTitle}>Theme</Text>
-                <View style={styles.themeOptions}>
-                  {(["light", "dark"] as const).map((option) => {
-                    const active = values.preferences.theme === option;
-                    return (
-                      <Pressable
-                        key={option}
-                        accessibilityRole="button"
-                        accessibilityLabel={option === "light" ? "Light" : "Dark"}
-                        accessibilityState={{ selected: active, disabled: savingSetting }}
-                        disabled={savingSetting}
-                        style={[styles.themeOption, active && styles.themeOptionActive]}
-                        onPress={() => {
-                          if (!active) void saveSetting({ theme: option });
-                        }}>
-                        <Icon
-                          name={option === "light" ? "sun" : "moon"}
-                          color={active ? "#ffffff" : palette.mode === "dark" ? "#b8b8b8" : palette.muted}
-                          size={17}
-                        />
-                        <Text style={[styles.themeText, active && styles.themeTextActive]}>
-                          {option === "light" ? "Light" : "Dark"}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
+            <View style={styles.list}>
+              <SettingSwitch
+                label="Dark mode"
+                value={values.preferences.theme === "dark"}
+                disabled={savingSetting}
+                onValueChange={(dark) => void saveSetting({ theme: dark ? "dark" : "light" })}
+              />
             </View>
           </View>
           {settingError ? <Helper tone="error">{settingError}</Helper> : null}
@@ -313,50 +283,21 @@ const makeStyles = (p: Palette) =>
       textTransform: "uppercase",
       color: p.muted,
     },
+    // One flat list per section: rows touch, with a thin line between them (like SettingSwitch).
+    list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.divider },
     row: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       gap: 12,
-      padding: 12,
-      borderWidth: 1,
-      borderColor: p.border,
-      borderRadius: radii.tile,
-      backgroundColor: p.surface,
+      paddingVertical: 12,
+      paddingHorizontal: 2,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: p.divider,
     },
     rowCopy: { flex: 1, minWidth: 0, gap: 3 },
     rowTitle: { fontSize: 13, fontWeight: "700", color: p.heading },
     rowSummary: { fontSize: 11, color: p.muted },
-    settingCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-      padding: 12,
-      borderWidth: 1,
-      borderColor: p.border,
-      borderRadius: radii.tile,
-      backgroundColor: p.surface,
-    },
-    settingCopy: { flex: 1, gap: 3 },
-    settingTitle: { fontSize: 13, fontWeight: "700", color: p.heading },
-    settingNote: { fontSize: 10, color: p.muted },
-    themeCard: { flex: 1 },
-    themeOptions: { flexDirection: "row", gap: 10, marginTop: 12 },
-    themeOption: {
-      flex: 1,
-      minHeight: 58,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 4,
-      borderWidth: 1,
-      borderColor: p.chipBorder,
-      borderRadius: radii.input,
-      backgroundColor: p.chipBg,
-    },
-    themeOptionActive: { borderColor: p.selectedBorder, backgroundColor: p.selectedBg },
-    themeText: { fontSize: 11, fontWeight: "700", color: p.chipText },
-    themeTextActive: { color: p.selectedText },
     legal: {
       flexDirection: "row",
       justifyContent: "center",

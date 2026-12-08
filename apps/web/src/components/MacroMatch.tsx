@@ -8,10 +8,11 @@ import {
 } from "@csc-3100-ama/shared";
 
 // Macro Match score (US-07) with a per-macro breakdown against this meal's targets.
-export function MacroMatchSummary({ match }: { match: MacroMatchResult }) {
+// `showScore={false}` where the meal card above already shows the score (Home's top pick).
+export function MacroMatchSummary({ match, showScore = true }: { match: MacroMatchResult; showScore?: boolean }) {
   return (
     <div className="macro-match">
-      <strong className="macro-match-score">{macroScoreText(match.score)}</strong>
+      {showScore && <strong className="macro-match-score">{macroScoreText(match.score)}</strong>}
       <ul className="macro-match-list">
         {(Object.keys(LABELS) as Macro[]).map((macro) => {
           const { status } = match.breakdown[macro];

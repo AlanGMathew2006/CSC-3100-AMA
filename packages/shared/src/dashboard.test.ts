@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { diningDollarsView, displayName, firstName, greeting, initials, nutritionRingSegments, nutritionView, ringArcs, ringLegendText, weeklyBarPercent, weeklyDays } from "./dashboard.js";
+import { diningDollarsView, displayName, firstName, greeting, initials, nutritionRingSegments, nutritionView, ringArcs, ringLegendText, sortRecommendations, weeklyBarPercent, weeklyDays, type RecommendationEntry } from "./dashboard.js";
 import type { DashboardData } from "./dashboard-types.js";
 
 // Mock data only.
@@ -185,5 +185,26 @@ describe("nutritionRingSegments", () => {
     assert.equal(single.length, 1);
     assert.ok(Math.abs(single[0].dash - 0.2 * circumference) < 1e-9);
     assert.equal(single[0].offset, -0);
+  });
+});
+
+describe("sortRecommendations", () => {
+  // Mock data only: just what the sort reads.
+  const entry = (id: string, price: number, score: number | null) =>
+    ({ rec: { location: { id }, total_price: price, macro_match: { score } } }) as unknown as RecommendationEntry;
+  const ids = (entries: RecommendationEntry[]) => entries.map((e) => e.rec.location.id);
+  const server = [entry("a", 12, 80), entry("b", 9, null), entry("c", 9, 95), entry("d", 20, 80)];
+
+  it("keeps the server's order for Best overall", () => {
+    assert.equal(sortRecommendations(server, "best"), server);
+  });
+
+  it("orders by Macro Match, highest first, with unknown scores last and ties in the server's order", () => {
+    assert.deepEqual(ids(sortRecommendations(server, "macro")), ["c", "a", "d", "b"]);
+  });
+
+  it("orders by lowest price, ties in the server's order, without changing the list it was given", () => {
+    assert.deepEqual(ids(sortRecommendations(server, "price")), ["b", "c", "a", "d"]);
+    assert.deepEqual(ids(server), ["a", "b", "c", "d"]);
   });
 });

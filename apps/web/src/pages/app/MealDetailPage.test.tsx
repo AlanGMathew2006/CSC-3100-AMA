@@ -19,7 +19,7 @@ beforeEach(() => {
   mocked.fetchMenu.mockResolvedValue(MENU);
   mocked.fetchSavedMeals.mockResolvedValue([]);
   mocked.fetchMealTargets.mockResolvedValue(MEAL_TARGETS);
-  mocked.logMeal.mockResolvedValue({});
+  mocked.logMeal.mockResolvedValue({ id: "log-1", name: "Logged meal" });
 });
 
 describe("MealDetailPage", () => {

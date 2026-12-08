@@ -5,7 +5,6 @@ import {
   errorMessage,
   firstName,
   greeting,
-  macroScoreText,
   maxDailyCalories,
   money,
   NO_RECOMMENDATION_ACTIONS,
@@ -18,9 +17,11 @@ import {
   recommendationLog,
   weeklyBarPercent,
   weeklyDays,
+  type MealLog,
   type MenuItem,
   type NutrientKey,
   type Recommendation,
+  type RecommendationEntry,
   type UserPreferences,
 } from "@csc-3100-ama/shared";
 import { useAuth } from "../../auth/AuthProvider";
@@ -30,10 +31,12 @@ import { InitialsAvatar } from "../../components/InitialsAvatar";
 import { MacroMatchSummary } from "../../components/MacroMatch";
 import { MealCard } from "../../components/MealCard";
 import { NotificationCenter } from "../../components/NotificationCenter";
+import { RecommendationOptions } from "../../components/RecommendationOptions";
 import { useDashboard } from "../../hooks/useDashboard";
 import { useMenu } from "../../hooks/useMenu";
 import { useRecommendations } from "../../hooks/useRecommendations";
 import { useSavedMeals } from "../../hooks/useSavedMeals";
+import type { ShowToast } from "../../hooks/useToast";
 import { fetchPreferences } from "../../lib/api";
 import { NutritionRing } from "../../components/NutritionRing";
 import { NutritionSheet } from "../../components/NutritionSheet";
@@ -48,7 +51,7 @@ export function DashboardPage({
   onNavigate: NavigateTo;
   onSelectMeal: (item: MenuItem) => void;
   onSelectRecommendation: (rec: Recommendation) => void;
-  onToast: (message: string) => void;
+  onToast: ShowToast;
 }) {
   const { user } = useAuth();
   const { data, error, logging, reload, addMeal, removeLog } = useDashboard();
@@ -60,6 +63,7 @@ export function DashboardPage({
   const [selectedNutrient, setSelectedNutrient] = useState<NutrientKey | null>(null);
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [preferencesError, setPreferencesError] = useState("");
+  // The pick being added, so only its button says "Adding…".
 
   useEffect(() => {
     let active = true;
@@ -92,17 +96,27 @@ export function DashboardPage({
     () => recommendationEntries(recs.data?.recommendations ?? [], menu.menu?.items ?? []),
     [recs.data, menu.menu],
   );
+  // After the top pick; a new list only when the picks change (the row then scrolls back to its start).
+  const moreOptions = useMemo(() => recommendations.slice(1), [recommendations]);
   const emptyReason = recs.loading ? null : recs.data?.reason ?? null;
   const openRecommendation = ({ rec, meal, single }: (typeof recommendations)[number]) =>
     single && meal ? onSelectMeal(meal) : onSelectRecommendation(rec);
   const weekDays = useMemo(() => weeklyDays(data?.week_logs, new Date()), [data?.week_logs]);
   const maxDaily = maxDailyCalories(weekDays, caloriesGoal, view === "daily" ? 1 : 7);
 
-  async function handleAddMeal({ rec }: { rec: Recommendation }) {
-    if (await addMeal(recommendationLog(rec))) {
-      onToast("Meal added to today");
-      void recs.reload();
-    }
+  // Adds a pick to today; the message offers Undo, which removes that log with the same delete and
+  // refund as Today's meals.
+  async function handleAddMeal(entry: RecommendationEntry) {
+    const log = await addMeal(recommendationLog(entry.rec));
+    if (!log) return;
+    onToast("Meal added to today", { label: "Undo", onPress: () => void undoAdd(log) });
+    void recs.reload();
+  }
+
+  async function undoAdd(log: MealLog) {
+    const result = await removeLog(log);
+    onToast(result.ok ? result.message : result.error);
+    if (result.ok) void recs.reload();
   }
 
   async function toggleSaved(item: MenuItem) {
@@ -231,16 +245,6 @@ export function DashboardPage({
           )}
         </section>
 
-        <TodaysMeals
-          logs={data?.recent_logs ?? []}
-          onRemove={removeLog}
-          onRemoved={(message) => {
-            onToast(message);
-            // Spending and nutrition left for today changed, so the picks may too.
-            void recs.reload();
-          }}
-        />
-
         {recs.loading && recommendations.length === 0 && (
           <p className="field-helper success" role="status">Loading meal recommendations…</p>
         )}
@@ -264,6 +268,9 @@ export function DashboardPage({
                 item={recommendations[0].item}
                 saved={saved.isSaved(recommendations[0].item.id)}
                 hideBookmark={!recommendations[0].single}
+                macroScore={recommendations[0].rec.macro_match.score}
+                onAdd={() => void handleAddMeal(recommendations[0])}
+                adding={logging}
                 onSelect={() => openRecommendation(recommendations[0])}
                 onToggleSaved={() => void toggleSaved(recommendations[0].item)}
               />
@@ -271,44 +278,31 @@ export function DashboardPage({
                 <p className="recommend-explanation">{recommendations[0].includes}</p>
               )}
               <p className="recommend-explanation">{recommendations[0].rec.explanation}</p>
-              <MacroMatchSummary match={recommendations[0].rec.macro_match} />
-              <div className="meal-actions">
-                <button type="button" className="text-link" onClick={() => openRecommendation(recommendations[0])}>
-                  View Meal
-                </button>
-                <button
-                  type="button"
-                  className="action-button"
-                  disabled={logging}
-                  onClick={() => void handleAddMeal(recommendations[0])}
-                >
-                  {logging ? "Adding…" : "Add to Today"}
-                </button>
-              </div>
+              {/* The score is on the card's pill; this is how it adds up. */}
+              <MacroMatchSummary match={recommendations[0].rec.macro_match} showScore={false} />
             </section>
-            {recommendations.length > 1 && (
-            <section className="recommend-options">
-              <h2>Best options for you today</h2>
-              {/* The hero pick is shown above, so this lists the next best options. */}
-              {recommendations.slice(1).map((entry) => (
-                <div key={entry.rec.location.id}>
-                  <MealCard
-                    item={entry.item}
-                    saved={saved.isSaved(entry.item.id)}
-                    hideBookmark={!entry.single}
-                    onSelect={() => openRecommendation(entry)}
-                    onToggleSaved={() => void toggleSaved(entry.item)}
-                  />
-                  {entry.includes && <p className="recommend-explanation">{entry.includes}</p>}
-                  <p className="recommend-explanation">
-                    {macroScoreText(entry.rec.macro_match.score)} · {entry.rec.explanation}
-                  </p>
-                </div>
-              ))}
-            </section>
+            {moreOptions.length > 0 && (
+              <RecommendationOptions
+                entries={moreOptions}
+                isSaved={saved.isSaved}
+                disabled={logging}
+                onOpen={openRecommendation}
+                onAdd={(entry) => void handleAddMeal(entry)}
+                onToggleSaved={(entry) => void toggleSaved(entry.item)}
+              />
             )}
           </>
         )}
+
+        <TodaysMeals
+          logs={data?.recent_logs ?? []}
+          onRemove={removeLog}
+          onRemoved={(message) => {
+            onToast(message);
+            // Spending and nutrition left for today changed, so the picks may too.
+            void recs.reload();
+          }}
+        />
       </main>
       <BottomNav active="home" onNavigate={onNavigate} />
       {selectedNutrient && (

@@ -896,14 +896,6 @@ button.eye-icon {
   font-weight: 700;
 }
 
-.meal-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-}
-
 .text-link {
   border: 0;
   background: transparent;
@@ -1581,10 +1573,6 @@ html[data-theme="dark"] {
   opacity: 1;
 }
 
-.meal-actions {
-  margin-top: 2px;
-}
-
 .text-link {
   color: #154734;
   font-size: 11px;
@@ -2118,26 +2106,35 @@ html[data-theme="dark"] .meal-reminder-times input[type="time"] {
   list-style: none;
 }
 
-.todays-meals-list li {
+.todays-meals-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 8px;
+}
+
+.todays-meals-total {
+  color: #154734;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.todays-meals-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
   border: 1px solid #c5b783;
   border-radius: 13px;
   background: #fff;
 }
 
-.todays-meals-list li > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .todays-meals-list strong {
+  overflow: hidden;
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .todays-meals-list small {
@@ -2192,6 +2189,20 @@ html[data-theme="dark"] .todays-meals-list li {
   border-color: var(--dark-border);
   background: var(--dark-surface);
   color: var(--dark-text);
+}
+
+html[data-theme="dark"] .todays-meals-total,
+html[data-theme="dark"] .recommend-sort select {
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .recommend-sort select {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+}
+
+html[data-theme="dark"] .recommend-options-count {
+  background: var(--dark-border);
 }
 
 html[data-theme="dark"] .todays-meals h2,
@@ -2774,8 +2785,7 @@ html[data-theme="dark"] .open-badge--unknown {
   gap: 3px;
 }
 
-.setting-switch strong,
-.theme-setting > strong {
+.setting-switch strong {
   color: #154734;
   font-size: 13px;
 }
@@ -2786,52 +2796,17 @@ html[data-theme="dark"] .open-badge--unknown {
 }
 
 .setting-switch input {
+  flex: none;
   width: 36px;
   height: 20px;
   accent-color: #154734;
 }
 
-.theme-setting {
-  display: block;
-}
-
-.theme-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.theme-option {
-  display: flex;
-  min-height: 58px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border: 1px solid #c5b783;
-  border-radius: 12px;
-  background: #fff;
-  color: #68736d;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.theme-option img {
-  max-width: 17px;
-  max-height: 17px;
-}
-
-.theme-option--active {
-  border-color: #154734;
-  background: #154734;
-  color: #fff;
-}
-
+/* Profile's settings: one list per section, rows touching with a thin line between them. */
 .profile-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-top: 1px solid #e2dccb;
 }
 
 .profile-row {
@@ -2840,11 +2815,21 @@ html[data-theme="dark"] .open-badge--unknown {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px;
-  border: 1px solid #c5b783;
-  border-radius: 13px;
-  background: #fff;
+  padding: 12px 2px;
+  border: 0;
+  border-bottom: 1px solid #e2dccb;
+  border-radius: 0;
+  background: transparent;
   text-align: left;
+  cursor: pointer;
+}
+
+.profile-rows > .setting-card {
+  padding: 12px 2px;
+  border: 0;
+  border-bottom: 1px solid #e2dccb;
+  border-radius: 0;
+  background: transparent;
 }
 
 .profile-row > span {
@@ -3384,8 +3369,7 @@ html[data-theme="dark"] .recent-choice-list b,
 html[data-theme="dark"] .insight-heading,
 html[data-theme="dark"] .insight-meter,
 html[data-theme="dark"] .setting-switch strong,
-html[data-theme="dark"] .profile-row strong,
-html[data-theme="dark"] .theme-setting > strong {
+html[data-theme="dark"] .profile-row strong {
   color: var(--dark-text);
 }
 
@@ -3395,7 +3379,6 @@ html[data-theme="dark"] .meal-card,
 html[data-theme="dark"] .explore-search,
 html[data-theme="dark"] .profile-summary-card,
 html[data-theme="dark"] .setting-card,
-html[data-theme="dark"] .profile-row,
 html[data-theme="dark"] .currency-input,
 html[data-theme="dark"] .detail-nutrition,
 html[data-theme="dark"] .combo-card,
@@ -3474,7 +3457,6 @@ html[data-theme="dark"] .alert-button img {
 
 html[data-theme="dark"] .toggle-pill,
 html[data-theme="dark"] .choice-chip,
-html[data-theme="dark"] .theme-option,
 html[data-theme="dark"] .secondary-button,
 html[data-theme="dark"] .detail-bookmark {
   border-color: var(--dark-border);
@@ -3489,7 +3471,6 @@ html[data-theme="dark"] .toggle-option {
 
 html[data-theme="dark"] .toggle-option--active,
 html[data-theme="dark"] .choice-chip--selected,
-html[data-theme="dark"] .theme-option--active,
 html[data-theme="dark"] .action-button {
   border-color: var(--dark-green);
   background: var(--dark-green);
@@ -3640,7 +3621,6 @@ html[data-theme="dark"] .profile-metrics label {
 }
 
 html[data-theme="dark"] .explore-search img,
-html[data-theme="dark"] .theme-option img,
 html[data-theme="dark"] .back-button img,
 html[data-theme="dark"] .detail-bookmark--hero img,
 html[data-theme="dark"] .meal-card-meta img {
@@ -3650,10 +3630,6 @@ html[data-theme="dark"] .meal-card-meta img {
 /* The back button image has its own circle, so brightness(0) would hide the chevron in it. */
 html[data-theme="dark"] .back-button img {
   filter: grayscale(1) invert(0.9);
-}
-
-html[data-theme="dark"] .theme-option--active img {
-  filter: brightness(0) invert(1);
 }
 
 html[data-theme="dark"] .detail-bookmark--hero.bookmark-button--saved img {
@@ -3874,10 +3850,116 @@ html[data-theme="dark"] .empty-card .link-button {
   text-align: right;
 }
 
-/* Lines under a "Best options" card. */
-.recommend-options > div {
-  display: grid;
-  gap: 6px;
+/* Home's "More options": cards about 80% wide so the next one peeks in, snapping into place. */
+.recommend-options-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recommend-options-count {
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ece6d3;
+  letter-spacing: 0;
+}
+
+.recommend-sort select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #c5b783;
+  border-radius: 10px;
+  background: #fff;
+  color: #154734;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recommend-options-row {
+  display: flex;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 2px 20px 6px;
+  overflow-x: auto;
+  scroll-padding: 0 20px;
+  scroll-snap-type: x mandatory;
+}
+
+.recommend-option {
+  display: flex;
+  flex: 0 0 80%;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+
+.recommend-option .meal-card {
+  flex: 1;
+}
+
+/* A thin line between the top pick and More options. */
+.recommend-options {
+  padding-top: 16px;
+  border-top: 1px solid #d9d2bd;
+}
+
+/* Macro Match on a meal card: a pill colored by how well the meal fits (macroScoreBand). */
+.macro-pill {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.macro-pill--high {
+  background: #154734;
+  color: #fff;
+}
+
+.macro-pill--mid {
+  background: #fbe7b5;
+  color: #6b4400;
+}
+
+.macro-pill--low {
+  background: #ebe8e0;
+  color: #4f4c45;
+}
+
+html[data-theme="dark"] .recommend-options {
+  border-top-color: var(--dark-border);
+}
+
+html[data-theme="dark"] .macro-pill--high {
+  background: var(--dark-green-bright);
+  color: var(--dark-bg);
+}
+
+html[data-theme="dark"] .macro-pill--mid {
+  background: var(--dark-gold);
+  color: var(--dark-bg);
+}
+
+html[data-theme="dark"] .macro-pill--low {
+  background: var(--dark-raised);
+  color: var(--dark-muted);
+}
+
+.toast-action {
+  flex: none;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: #c5b783;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Card titles get two lines before they're cut off, so names like "The Original Orange Chicken" fit. */
@@ -3901,4 +3983,11 @@ html[data-theme="dark"] .empty-card .link-button {
   padding: 0 12px;
   border: 1px solid #c5b783;
   border-radius: 11px;
+}
+
+html[data-theme="dark"] .profile-rows,
+html[data-theme="dark"] .profile-row,
+html[data-theme="dark"] .profile-rows > .setting-card {
+  border-color: var(--dark-border);
+  background: transparent;
 }

@@ -18,6 +18,14 @@ export const MACRO_STATUS_TEXT: Record<MacroStatus, string> = {
 export const macroScoreText = (score: number | null) =>
   score == null ? "Macro Match unavailable" : `Macro Match ${score}`;
 
+// How the Macro Match pill on a meal card is colored: green from 80, amber from 60, grey below
+// that or when the score is unknown. The text always says the score, so color isn't the only cue.
+export type MacroScoreBand = "high" | "mid" | "low";
+export function macroScoreBand(score: number | null): MacroScoreBand {
+  if (score == null || score < 60) return "low";
+  return score >= 80 ? "high" : "mid";
+}
+
 // "120g / 150g", or "unavailable" when the value or its target is unknown.
 export function macroRowAmount(
   breakdown: MacroMatchResult["breakdown"][Macro],

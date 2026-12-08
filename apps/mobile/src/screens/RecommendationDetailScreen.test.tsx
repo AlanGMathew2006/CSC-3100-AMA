@@ -19,7 +19,7 @@ async function renderDetail(rec: Recommendation) {
 beforeEach(() => {
   mockToast.mockReset();
   mocked.fetchMenu.mockReset().mockResolvedValue(MENU);
-  mocked.logMeal.mockReset().mockResolvedValue({});
+  mocked.logMeal.mockReset().mockResolvedValue({ id: "log-1", name: "Logged meal" });
 });
 
 describe("RecommendationDetailScreen", () => {
@@ -115,7 +115,7 @@ describe("RecommendationDetailScreen", () => {
     expect(onBack).not.toHaveBeenCalled();
     expect(mockToast).not.toHaveBeenCalled();
     // Try again works.
-    mocked.logMeal.mockResolvedValue({});
+    mocked.logMeal.mockResolvedValue({ id: "log-1", name: "Logged meal" });
     await fireEvent.press(screen.getByRole("button", { name: "Add to Today" }));
     await waitFor(() => expect(onBack).toHaveBeenCalled());
   });

@@ -14,15 +14,18 @@ import { Text } from "./Text";
 export function MacroMatchSummary({
   match,
   tone = "default",
+  showScore = true,
 }: {
   match: MacroMatchResult;
+  // False where the meal card above already shows the score (Home's top pick).
+  showScore?: boolean;
   // Inside the green goal-fit card the text color is the card's, as on the web.
   tone?: "default" | "card";
 }) {
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.wrap}>
-      <Text style={styles.score}>{macroScoreText(match.score)}</Text>
+      {showScore && <Text style={styles.score}>{macroScoreText(match.score)}</Text>}
       <View style={styles.list}>
         {(Object.keys(MACRO_LABELS) as Macro[]).map((macro) => {
           const breakdown = match.breakdown[macro];

@@ -5,7 +5,6 @@ import {
   displayName as userDisplayName,
   firstName,
   greeting,
-  macroScoreText,
   maxDailyCalories,
   money,
   nutritionHeading,
@@ -19,9 +18,11 @@ import {
   weeklyBarPercent,
   weeklyDays,
   type DashboardView,
+  type MealLog,
   type MenuItem,
   type NutrientKey,
   type Recommendation,
+  type RecommendationEntry,
 } from "@csc-3100-ama/shared";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -33,6 +34,7 @@ import { MacroMatchSummary } from "../components/MacroMatchSummary";
 import { MealCard } from "../components/MealCard";
 import { NutritionRing } from "../components/NutritionRing";
 import { NutritionSheet } from "../components/NutritionSheet";
+import { RecommendationOptions } from "../components/RecommendationOptions";
 import { Page } from "../components/Page";
 import { Text } from "../components/Text";
 import { TodaysMeals } from "../components/TodaysMeals";
@@ -71,6 +73,7 @@ export function DashboardScreen({
   const preferences = usePreferences(refreshKey);
   const [view, setView] = useState<DashboardView>("daily");
   const [selectedNutrient, setSelectedNutrient] = useState<NutrientKey | null>(null);
+  // The pick being added, so only its button says "Adding…".
 
   const nutrition = nutritionView(data, view);
   const ringSegments = nutritionRingSegments(data, view);
@@ -89,15 +92,25 @@ export function DashboardScreen({
   async function toggleSaved(item: MenuItem) {
     toast(savedToastText(await saved.toggle(item.id)));
   }
+  // After the top pick; a new list only when the picks change (the row then scrolls back to its start).
+  const moreOptions = useMemo(() => recommendations.slice(1), [recommendations]);
   const emptyReason = recs.loading ? null : (recs.data?.reason ?? null);
   const weekDays = useMemo(() => weeklyDays(data?.week_logs, new Date()), [data?.week_logs]);
   const maxDaily = maxDailyCalories(weekDays, caloriesGoal, view === "daily" ? 1 : 7);
 
-  async function handleAddMeal(rec: Recommendation) {
-    if (await addMeal(recommendationLog(rec))) {
-      toast("Meal added to today");
-      void recs.reload();
-    }
+  // Adds a pick to today; the message offers Undo, which removes that log with the same delete and
+  // refund as Today's meals.
+  async function handleAddMeal(entry: RecommendationEntry) {
+    const log = await addMeal(recommendationLog(entry.rec));
+    if (!log) return;
+    toast("Meal added to today", { label: "Undo", onPress: () => void undoAdd(log) });
+    void recs.reload();
+  }
+
+  async function undoAdd(log: MealLog) {
+    const result = await removeLog(log);
+    toast(result.ok ? result.message : result.error);
+    if (result.ok) void recs.reload();
   }
 
   const hero = recommendations[0];
@@ -249,16 +262,6 @@ export function DashboardScreen({
         )}
       </View>
 
-      <TodaysMeals
-        logs={data?.recent_logs ?? []}
-        onRemove={removeLog}
-        onRemoved={(message) => {
-          toast(message);
-          // Spending and nutrition left for today changed, so the picks may too.
-          void recs.reload();
-        }}
-      />
-
       {recs.loading && recommendations.length === 0 && <Helper tone="muted">Loading meal recommendations…</Helper>}
       {emptyReason && (
         <View style={styles.emptyCard}>
@@ -283,52 +286,39 @@ export function DashboardScreen({
               item={hero.item}
               saved={saved.isSaved(hero.item.id)}
               hideBookmark={!hero.single}
+              macroScore={hero.rec.macro_match.score}
+              onAdd={() => void handleAddMeal(hero)}
+              adding={logging}
               onSelect={() => openEntry(hero)}
               onToggleSaved={() => void toggleSaved(hero.item)}
             />
             {hero.includes && <Text style={styles.explanation}>{hero.includes}</Text>}
             <Text style={styles.explanation}>{hero.rec.explanation}</Text>
-            <MacroMatchSummary match={hero.rec.macro_match} />
-            <View style={styles.mealActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="View Meal" onPress={() => openEntry(hero)}>
-                <Text style={styles.textLink}>View Meal</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={logging ? "Adding…" : "Add to Today"}
-                accessibilityState={{ disabled: logging }}
-                disabled={logging}
-                style={[styles.actionButton, logging && styles.disabled]}
-                onPress={() => void handleAddMeal(hero.rec)}>
-                <Text style={styles.actionText}>{logging ? "Adding…" : "Add to Today"}</Text>
-              </Pressable>
-            </View>
+            {/* The score is on the card's pill; this is how it adds up. */}
+            <MacroMatchSummary match={hero.rec.macro_match} showScore={false} />
           </View>
-          {recommendations.length > 1 && (
-            <View style={styles.options}>
-              <Text accessibilityRole="header" style={styles.recommendHeading}>
-                Best options for you today
-              </Text>
-              {/* The hero pick is shown above, so this lists the next best options. */}
-              {recommendations.slice(1).map((entry, index) => (
-                <View key={`${entry.rec.location.id}-${index}`} style={styles.option}>
-                  <MealCard
-                    item={entry.item}
-                    saved={saved.isSaved(entry.item.id)}
-                    hideBookmark={!entry.single}
-                    onSelect={() => openEntry(entry)}
-                    onToggleSaved={() => void toggleSaved(entry.item)}
-                  />
-                  {entry.includes && <Text style={styles.explanation}>{entry.includes}</Text>}
-                  <Text style={styles.explanation}>
-                    {macroScoreText(entry.rec.macro_match.score)} · {entry.rec.explanation}
-                  </Text>
-                </View>
-              ))}
-            </View>
+          {moreOptions.length > 0 && (
+            <RecommendationOptions
+              entries={moreOptions}
+              isSaved={saved.isSaved}
+              disabled={logging}
+              onOpen={openEntry}
+              onAdd={(entry) => void handleAddMeal(entry)}
+              onToggleSaved={(entry) => void toggleSaved(entry.item)}
+            />
           )}
         </>
       )}
+
+      <TodaysMeals
+        logs={data?.recent_logs ?? []}
+        onRemove={removeLog}
+        onRemoved={(message) => {
+          toast(message);
+          // Spending and nutrition left for today changed, so the picks may too.
+          void recs.reload();
+        }}
+      />
 
       {selectedNutrient && (
         <NutritionSheet
@@ -481,22 +471,5 @@ const makeStyles = (p: Palette) => {
       color: p.mode === "dark" ? p.muted : p.heading,
     },
     explanation: { fontSize: 12, lineHeight: 17, color: p.text },
-    mealActions: { marginTop: 2, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-    textLink: { fontSize: 11, fontWeight: "700", color: p.link },
-    actionButton: {
-      minHeight: 36,
-      minWidth: 118,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 18,
-      borderWidth: 1,
-      borderColor: p.actionBorder,
-      borderRadius: radii.pill,
-      backgroundColor: p.actionBg,
-    },
-    actionText: { fontSize: 11, fontWeight: "700", color: p.actionText },
-    disabled: { opacity: 0.6 },
-    options: { gap: 8 },
-    option: { gap: 6 },
   });
 };

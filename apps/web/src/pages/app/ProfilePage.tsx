@@ -24,6 +24,7 @@ import {
   fetchProfile,
   updatePreferences,
 } from "../../lib/api";
+import { SettingSwitch } from "../../components/SettingSwitch";
 import { ProfileSectionPage } from "./ProfileSectionPage";
 
 // The list's groups; each row opens its section (ProfileSectionPage).
@@ -212,47 +213,32 @@ export function ProfilePage({
       <section className="profile-setting-section">
         <h2>Notifications</h2>
         <div className="profile-rows">
-          <label className="setting-card setting-switch">
-            <span>
-              <strong>Budget alerts</strong>
-              <small>
+          <SettingSwitch
+            label="Budget alerts"
+            detail={
+              <>
                 Your daily target status on Home, and a warning in notifications if your
                 recent spending would use up your tracked balance before your period ends.
                 Estimates from what you log here, not your Cal Poly account.
-              </small>
-            </span>
-            <input
-              type="checkbox"
-              checked={values.preferences.budget_alerts_enabled}
-              disabled={savingSetting}
-              onChange={(event) => void saveSetting({ budget_alerts_enabled: event.target.checked })}
-            />
-          </label>
+              </>
+            }
+            checked={values.preferences.budget_alerts_enabled}
+            disabled={savingSetting}
+            onChange={(checked) => void saveSetting({ budget_alerts_enabled: checked })}
+          />
           {row("reminders")}
         </div>
       </section>
 
       <section className="profile-setting-section">
         <h2>Appearance</h2>
-        <div className="setting-card theme-setting">
-          <strong>Theme</strong>
-          <div className="theme-options">
-            {(["light", "dark"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={`theme-option${values.preferences.theme === option ? " theme-option--active" : ""}`}
-                aria-pressed={values.preferences.theme === option}
-                disabled={savingSetting}
-                onClick={() => {
-                  if (values.preferences.theme !== option) void saveSetting({ theme: option });
-                }}
-              >
-                <img src={`/assets/figma/${option === "light" ? "sun" : "moon"}.svg`} alt="" />
-                {option === "light" ? "Light" : "Dark"}
-              </button>
-            ))}
-          </div>
+        <div className="profile-rows">
+          <SettingSwitch
+            label="Dark mode"
+            checked={values.preferences.theme === "dark"}
+            disabled={savingSetting}
+            onChange={(checked) => void saveSetting({ theme: checked ? "dark" : "light" })}
+          />
         </div>
       </section>
       {settingError && <p className="field-helper error" role="alert">{settingError}</p>}

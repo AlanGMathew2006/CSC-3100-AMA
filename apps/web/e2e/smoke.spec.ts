@@ -21,13 +21,25 @@ test("dashboard recommendations and the recommended meal", async ({ page }) => {
   await shot(page, "01-dashboard");
   const hero = page.locator(".recommend-card");
   await expect(hero.getByText("$12.45")).toBeVisible();
-  await expect(hero.getByText(/^Macro Match \d+$/)).toBeVisible();
+  await expect(hero.locator(".macro-pill")).toHaveText(/^Macro Match \d+$/);
   await expect(hero.getByText(/^Includes: Chick-fil-A Deluxe Sandwich \+ Waffle Potato Fries/)).toBeVisible();
-  // Step 6: dashboard cards have no "+".
-  await expect(page.getByRole("button", { name: /^Add .* to today$/ })).toHaveCount(0);
+  // Every pick is a meal card with its own +; no big Add to Today or View Meal buttons.
+  const options = page.locator(".recommend-options");
+  await expect(options.getByRole("button", { name: /^Add .* to today$/ })).toHaveCount(2);
+  await expect(hero.getByRole("button", { name: /^Add .* to today$/ })).toHaveCount(1);
+  await expect(hero.getByRole("button", { name: "View Meal" })).toHaveCount(0);
+
+  // Adding an option offers Undo, which removes that log.
+  await options.getByRole("button", { name: /^Add #1 Plate.* to today$/ }).click();
+  await expect(toast(page)).toContainText("Meal added to today");
+  await shot(page, "01b-undo");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(toast(page)).toContainText(/^Removed #1 Plate/);
+  expect(backend.removed).toEqual(["log-1"]);
+  await expect(page.getByText("Nothing logged today yet.")).toBeVisible();
 
   // Step 14: the recommended meal.
-  await hero.getByRole("button", { name: "View Meal" }).click();
+  await hero.locator(".meal-card-main").click();
   await expect(page.getByText("Chick-fil-A Deluxe Sandwich Meal combo, $12.45")).toBeVisible();
   await expect(page.locator(".detail-alternative-card").getByText("in combo")).toHaveCount(3);
   await expect(page.getByText("Allergen info incomplete")).toBeVisible();
@@ -38,7 +50,7 @@ test("dashboard recommendations and the recommended meal", async ({ page }) => {
   expect(backend.logs.at(-1)).toMatchObject({ price: 12.45, location_name: "Chick-fil-A (1901 Marketplace)" });
 
   // The #1 Plate lists its half bases.
-  await page.locator(".recommend-options").getByRole("button", { name: /#1 Plate/ }).click();
+  await options.locator(".meal-card-main", { hasText: "#1 Plate" }).click();
   const plateItems = page.locator(".detail-alternative-card");
   await expect(plateItems.getByText("½ Fried Rice")).toBeVisible();
   await expect(plateItems.filter({ hasText: "½ Fried Rice" })).toContainText("305 cal · 8g protein · 55g carbs · 7g fat");

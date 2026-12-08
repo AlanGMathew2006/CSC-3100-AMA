@@ -123,16 +123,17 @@ export function comboLog(combo: MenuCombo, picks: ComboPick[] | null): MealLogIn
   };
 }
 
-// Sends one log; returns null on success or the error message to show.
+export type SubmitLogResult = { ok: true; log: MealLog } | { ok: false; error: string };
+
+// Sends one log; returns the saved log (which Undo removes) or the error message to show.
 export async function submitMealLog(
   meal: MealLogInput,
-  send: (meal: MealLogInput) => Promise<unknown>,
-): Promise<string | null> {
+  send: (meal: MealLogInput) => Promise<MealLog>,
+): Promise<SubmitLogResult> {
   try {
-    await send(meal);
-    return null;
+    return { ok: true, log: await send(meal) };
   } catch (err) {
-    return errorMessage(err);
+    return { ok: false, error: errorMessage(err) };
   }
 }
 
@@ -178,4 +179,21 @@ export async function removeMealLog(
     if (error === MEAL_LOG_NOT_FOUND) return { ok: true, message: "That meal was already removed." };
     return { ok: false, error };
   }
+}
+
+// ---------- Today's meals on Home ----------
+
+// Today's meals shows this many (the newest) until "Show all".
+export const TODAYS_MEALS_SHOWN = 3;
+
+// What today's logs cost in all, for the section header (a log without a price adds nothing).
+export const loggedTotal = (logs: MealLog[]): number =>
+  logs.reduce((total, log) => total + (Number(log.price) || 0), 0);
+
+// "12:40 PM" in the device's time zone; empty when the log has no time.
+export function logTime(log: MealLog): string {
+  const when = log.eaten_at ? new Date(log.eaten_at) : null;
+  return when && !Number.isNaN(when.getTime())
+    ? when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    : "";
 }

@@ -20,7 +20,7 @@ const nutrition = (label: string) => screen.getByText(label, { selector: ".detai
 
 beforeEach(() => {
   mocked.fetchMenu.mockResolvedValue(MENU);
-  mocked.logMeal.mockResolvedValue({});
+  mocked.logMeal.mockResolvedValue({ id: "log-1", name: "Logged meal" });
 });
 
 describe("ComboDetailPage, build your own", () => {

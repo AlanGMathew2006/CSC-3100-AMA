@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useState,
   type ComponentProps
@@ -12,6 +11,7 @@ import { LoadingShell } from "./components/LoadingShell";
 import { Toast } from "./components/Toast";
 import type { AppTab } from "./components/BottomNav";
 import { useProfile } from "./hooks/useProfile";
+import { useToast } from "./hooks/useToast";
 import { AuthScreens, type AuthScreen } from "./pages/auth/AuthScreens";
 import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { isSupabaseConfigured } from "./lib/supabase";
@@ -41,18 +41,9 @@ function SignedInApp() {
     useState<Recommendation | null>(null);
   // A combo opened from Explore's "Combos & Meals".
   const [selectedCombo, setSelectedCombo] = useState<MenuCombo | null>(null);
-  const [toastMessage, setToastMessage] = useState("");
+  const toast = useToast();
   // The Profile section a notification opened, e.g. Dining Dollars from "Review budget settings".
   const [profileSection, setProfileSection] = useState<ProfileSectionId | null>(null);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = window.setTimeout(
-      () => setToastMessage(""),
-      2600
-    );
-    return () => window.clearTimeout(timer);
-  }, [toastMessage]);
 
   // The signed-out screens only have a light design; the saved theme returns after sign-in.
   useEffect(
@@ -62,10 +53,7 @@ function SignedInApp() {
     []
   );
 
-  const onToast = useCallback(
-    (message: string) => setToastMessage(message),
-    []
-  );
+  const onToast = toast.show;
 
   function navigate(nextTab: AppTab, section?: ProfileSectionId) {
     setProfileSection(section ?? null);
@@ -168,7 +156,7 @@ function SignedInApp() {
   return (
     <>
       {page}
-      <Toast message={toastMessage} />
+      <Toast toast={toast.toast} onHold={toast.hold} onAction={toast.runAction} />
     </>
   );
 }

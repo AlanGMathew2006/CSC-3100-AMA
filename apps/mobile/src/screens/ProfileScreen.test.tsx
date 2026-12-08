@@ -76,17 +76,24 @@ describe("ProfileScreen list", () => {
     expect(await row("Dining Dollars")).toBeTruthy();
   });
 
-  it("switches the theme right away and saves only the theme", async () => {
+  it("switches Dark mode right away and saves only the theme", async () => {
     await renderProfile();
-    await fireEvent.press(await screen.findByRole("button", { name: "Dark" }));
+    const dark = await screen.findByLabelText("Dark mode");
+    expect(dark.props.value).toBe(false);
+    await fireEvent(dark, "valueChange", true);
     expect(screen.getByText("theme: dark")).toBeTruthy();
     expect(mocked.updatePreferences).toHaveBeenCalledWith({ theme: "dark" });
+    expect(screen.getByLabelText("Dark mode").props.value).toBe(true);
+
+    await fireEvent(screen.getByLabelText("Dark mode"), "valueChange", false);
+    expect(screen.getByText("theme: light")).toBeTruthy();
+    expect(mocked.updatePreferences).toHaveBeenLastCalledWith({ theme: "light" });
   });
 
   it("puts the theme back and explains when saving it fails", async () => {
     mocked.updatePreferences.mockRejectedValue(new Error("Database unavailable"));
     await renderProfile();
-    await fireEvent.press(await screen.findByRole("button", { name: "Dark" }));
+    await fireEvent(await screen.findByLabelText("Dark mode"), "valueChange", true);
     expect(await screen.findByText("Database unavailable")).toBeTruthy();
     expect(screen.getByText("theme: light")).toBeTruthy();
   });

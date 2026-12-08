@@ -36,24 +36,30 @@ describe("ProfilePage theme", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
 
     resolvePreferences({ ...PREFERENCES, theme: "dark" });
-    expect(await screen.findByRole("button", { name: "Dark" })).toBeTruthy();
+    expect(((await screen.findByRole("checkbox", { name: "Dark mode" })) as HTMLInputElement).checked).toBe(true);
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("saves the theme as soon as it's chosen, sending only the theme", async () => {
+  it("saves Dark mode as soon as it's switched, sending only the theme", async () => {
     renderProfile();
-    await userEvent.click(await screen.findByRole("button", { name: "Dark" }));
+    const dark = (await screen.findByRole("checkbox", { name: "Dark mode" })) as HTMLInputElement;
+    expect(dark.checked).toBe(false);
+    await userEvent.click(dark);
     expect(mocked.updatePreferences).toHaveBeenCalledWith({ theme: "dark" });
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed")).toBe("true");
+    expect(dark.checked).toBe(true);
+
+    await userEvent.click(dark);
+    expect(mocked.updatePreferences).toHaveBeenLastCalledWith({ theme: "light" });
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 
   it("puts the theme back and explains when saving it fails", async () => {
     mocked.updatePreferences.mockRejectedValue(new Error("Can't reach the server"));
     renderProfile();
-    await userEvent.click(await screen.findByRole("button", { name: "Dark" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Dark mode" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Can't reach the server");
-    expect(screen.getByRole("button", { name: "Light" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("checkbox", { name: "Dark mode" }) as HTMLInputElement).checked).toBe(false);
     expect(document.documentElement.dataset.theme).toBe("light");
   });
 });

@@ -1,18 +1,18 @@
-import { money, removeLogPrompt, type MealLog, type RemoveLogResult } from "@csc-3100-ama/shared";
+import {
+  loggedTotal,
+  logTime,
+  money,
+  removeLogPrompt,
+  TODAYS_MEALS_SHOWN,
+  type MealLog,
+  type RemoveLogResult,
+} from "@csc-3100-ama/shared";
 import { useEffect, useRef, useState } from "react";
 
-const logDetails = (log: MealLog) =>
-  [
-    log.location_name,
-    log.price ? money(Number(log.price)) : null,
-    log.calories != null ? `${Math.round(Number(log.calories))} kcal` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-// Today's logged meals on the Dashboard, each with Remove for a meal added by mistake. Remove asks
-// first; while the request is out the dialog's buttons are disabled and a second click is ignored.
-// On success the dialog closes and `onRemoved` gets the message (the page reloads its data).
+// Today's logged meals on Home (newest first), with the count and total in the header, the newest
+// few until "Show all", and Remove for a meal added by mistake. Remove asks first; while the
+// request is out the dialog's buttons are disabled and a second click is ignored. On success the
+// dialog closes and `onRemoved` gets the message (the page reloads its data).
 export function TodaysMeals({
   logs,
   onRemove,
@@ -23,6 +23,7 @@ export function TodaysMeals({
   onRemoved: (message: string) => void;
 }) {
   const [pending, setPending] = useState<MealLog | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
@@ -59,20 +60,26 @@ export function TodaysMeals({
   }
 
   const prompt = pending ? removeLogPrompt(pending) : null;
+  const shown = showAll ? logs : logs.slice(0, TODAYS_MEALS_SHOWN);
 
   return (
     <section className="todays-meals" aria-labelledby="todays-meals-title">
-      <h2 id="todays-meals-title">{"Today's meals"}</h2>
+      <div className="todays-meals-header">
+        <h2 id="todays-meals-title">
+          {"Today's meals"}
+          {logs.length > 0 && ` (${logs.length})`}
+        </h2>
+        {logs.length > 0 && <span className="todays-meals-total">{money(loggedTotal(logs))}</span>}
+      </div>
       {logs.length === 0 ? (
         <p className="todays-meals-empty">Nothing logged today yet.</p>
       ) : (
         <ul className="todays-meals-list">
-          {logs.map((log) => (
+          {shown.map((log) => (
             <li key={log.id}>
-              <div>
-                <strong>{log.name}</strong>
-                {logDetails(log) && <small>{logDetails(log)}</small>}
-              </div>
+              <strong>{log.name}</strong>
+              {logTime(log) && <small>{logTime(log)}</small>}
+              {log.price ? <small>{money(Number(log.price))}</small> : null}
               <button
                 type="button"
                 className="text-link"
@@ -84,6 +91,11 @@ export function TodaysMeals({
             </li>
           ))}
         </ul>
+      )}
+      {logs.length > TODAYS_MEALS_SHOWN && (
+        <button type="button" className="link-button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? "Show fewer" : `Show all (${logs.length})`}
+        </button>
       )}
       {pending && prompt && (
         <div className="sheet-backdrop" role="presentation" onMouseDown={close}>

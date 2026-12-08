@@ -22,7 +22,7 @@ beforeEach(() => {
   mocked.fetchSavedMeals.mockReset().mockResolvedValue([]);
   mocked.saveMeal.mockReset().mockResolvedValue({});
   mocked.unsaveMeal.mockReset().mockResolvedValue(undefined);
-  mocked.logMeal.mockReset().mockResolvedValue({});
+  mocked.logMeal.mockReset().mockResolvedValue({ id: "log-1", name: "Logged meal" });
 });
 
 describe("ExploreScreen", () => {

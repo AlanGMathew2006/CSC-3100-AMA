@@ -325,6 +325,26 @@ export function recommendationEntries(
   });
 }
 
+// How Home's "More options" can be ordered. Best overall is the server's ranking (macros, price,
+// today's budget and the student's priorities); the others only reorder on the device.
+export const RECOMMENDATION_SORTS = [
+  { id: "best", label: "Best overall" },
+  { id: "macro", label: "Macro Match" },
+  { id: "price", label: "Lowest price" },
+] as const;
+export type RecommendationSort = (typeof RECOMMENDATION_SORTS)[number]["id"];
+
+// The entries in that order; ties (and unknown Macro Match scores, last) keep the server's order.
+export function sortRecommendations(entries: RecommendationEntry[], sort: RecommendationSort): RecommendationEntry[] {
+  if (sort === "best") return entries;
+  const key = (entry: RecommendationEntry) =>
+    sort === "price" ? entry.rec.total_price : -(entry.rec.macro_match.score ?? -Infinity);
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => key(a.entry) - key(b.entry) || a.index - b.index)
+    .map(({ entry }) => entry);
+}
+
 // "Today's Nutrition" / "This Week's Nutrition".
 export const nutritionHeading = (view: DashboardView) =>
   view === "daily" ? "Today's Nutrition" : "This Week's Nutrition";

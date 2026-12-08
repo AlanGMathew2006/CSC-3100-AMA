@@ -11,6 +11,8 @@ import {
   removeLogPrompt,
   removeMealLog,
   submitMealLog,
+  loggedTotal,
+  logTime,
   unpricedLogNote,
 } from "./mealLog.js";
 
@@ -165,16 +167,33 @@ describe("comboLog", () => {
 });
 
 describe("submitMealLog", () => {
-  it("returns null when the log is saved", async () => {
+  it("returns the saved log (for Undo) when the log is saved", async () => {
     const sent: unknown[] = [];
-    assert.equal(await submitMealLog({ name: "x" }, async (m) => sent.push(m)), null);
+    const result = await submitMealLog({ name: "x" }, async (m) => {
+      sent.push(m);
+      return { ...m, id: "log-1", dining_dollars_charged: 0 };
+    });
+    assert.deepEqual(result, { ok: true, log: { name: "x", id: "log-1", dining_dollars_charged: 0 } });
     assert.equal(sent.length, 1);
   });
   it("returns the error message when saving fails", async () => {
-    const failure = await submitMealLog({ name: "x" }, async () => {
+    const result = await submitMealLog({ name: "x" }, async () => {
       throw new Error("Can't reach the PolyProvision server. Try again.");
     });
-    assert.equal(failure, "Can't reach the PolyProvision server. Try again.");
+    assert.deepEqual(result, { ok: false, error: "Can't reach the PolyProvision server. Try again." });
+  });
+});
+
+describe("Today's meals helpers", () => {
+  it("totals today's prices, counting a log without one as nothing", () => {
+    assert.equal(loggedTotal([]), 0);
+    assert.equal(loggedTotal([{ id: "1", name: "a", price: 11.3 }, { id: "2", name: "b" }, { id: "3", name: "c", price: 4.25 }]), 15.55);
+  });
+  it("shows the time a meal was logged in the device's time zone, or nothing", () => {
+    const lunch = new Date(2026, 11, 8, 12, 40).toISOString();
+    assert.equal(logTime({ id: "1", name: "a", eaten_at: lunch }), "12:40 PM");
+    assert.equal(logTime({ id: "1", name: "a" }), "");
+    assert.equal(logTime({ id: "1", name: "a", eaten_at: "not a date" }), "");
   });
 });
 

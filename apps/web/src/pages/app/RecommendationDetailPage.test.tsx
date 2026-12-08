@@ -19,7 +19,7 @@ const itemsSection = () => screen.getByRole("heading", { name: "What's in this m
 
 beforeEach(() => {
   mocked.fetchMenu.mockResolvedValue(MENU);
-  mocked.logMeal.mockResolvedValue({});
+  mocked.logMeal.mockResolvedValue({ id: "log-1", name: "Logged meal" });
 });
 
 describe("RecommendationDetailPage", () => {
