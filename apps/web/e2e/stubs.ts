@@ -20,13 +20,15 @@ const fakeUser = {
 export interface Backend {
   logs: MealLogInput[];
   failNextLog: boolean;
+  // POST /api/onboarding/complete bodies; the profile reads as onboarded once one arrives.
+  onboarding: unknown[];
 }
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
-export async function stubBackend(page: Page): Promise<Backend> {
-  const backend: Backend = { logs: [], failNextLog: false };
+export async function stubBackend(page: Page, { onboarded = true } = {}): Promise<Backend> {
+  const backend: Backend = { logs: [], failNextLog: false, onboarding: [] };
 
   await page.addInitScript(
     ([key, user, expiresAt]) => {
@@ -56,7 +58,13 @@ export async function stubBackend(page: Page): Promise<Backend> {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const method = request.method();
-    if (path === "/api/profile") return json(route, PROFILE);
+    if (path === "/api/profile") {
+      return json(route, { ...PROFILE, onboarding_completed: onboarded || backend.onboarding.length > 0 });
+    }
+    if (path === "/api/onboarding/complete" && method === "POST") {
+      backend.onboarding.push(JSON.parse(request.postData() ?? "{}"));
+      return json(route, null);
+    }
     if (path === "/api/menu") return json(route, MENU);
     if (path === "/api/recommendations") return json(route, RECOMMENDATIONS);
     if (path === "/api/meal-targets") return json(route, MEAL_TARGETS);

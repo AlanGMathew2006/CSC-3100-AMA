@@ -57,6 +57,15 @@ beforeEach(() => {
   mocked.deleteMealLog.mockReset();
 });
 
+describe("DashboardScreen greeting", () => {
+  it("greets by first name next to the initials", async () => {
+    await renderDashboard();
+    expect(await screen.findByText("Test")).toBeTruthy();
+    expect(screen.queryByText("Test Student")).toBeNull();
+    expect(screen.getByText("TS", { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
 describe("DashboardScreen nutrition ring", () => {
   it("lists Protein, Carbs and Fat with their kcal beside the ring, and no Fiber there", async () => {
     mocked.fetchRecommendations.mockResolvedValue(RECOMMENDATIONS);

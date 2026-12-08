@@ -4,7 +4,7 @@ import {
   chooseTerm,
   datesEditedFromTerm,
   findTerm,
-  formatIsoDate,
+  formatDateRange,
   suggestDailyBudget,
   termOptions,
   type BudgetPeriodValues,
@@ -17,7 +17,6 @@ import { Field, Helper, LinkButton, SecondaryButton } from "./FormFields";
 import { SelectField } from "./SelectField";
 import { Text, TextInput } from "./Text";
 
-const range = (start: string, end: string) => `${formatIsoDate(start)} – ${formatIsoDate(end)}`;
 
 type DateKey = "start" | "end";
 
@@ -101,7 +100,7 @@ export function BudgetPeriodFields({
       {replace && (
         <View style={styles.box}>
           <Text style={styles.text}>
-            {`Replace your dates (${range(values.start, values.end)}) with ${replace.label}'s dates (${range(replace.start, replace.end)})?`}
+            {`Replace your dates (${formatDateRange(values.start, values.end)}) with ${replace.label}'s dates (${formatDateRange(replace.start, replace.end)})?`}
           </Text>
           <View style={styles.row}>
             <View style={styles.cell}>
@@ -127,7 +126,7 @@ export function BudgetPeriodFields({
       </View>
       {datesEditedFromTerm(values) && term && (
         <Helper tone="muted">
-          Edited from the official {term.label} dates ({range(term.start, term.end)}).
+          Edited from the official {term.label} dates ({formatDateRange(term.start, term.end)}).
         </Helper>
       )}
     </View>

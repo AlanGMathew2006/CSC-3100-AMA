@@ -3,6 +3,7 @@ import {
   NO_RECOMMENDATION_MESSAGES,
   diningDollarsView,
   displayName as userDisplayName,
+  firstName,
   greeting,
   macroScoreText,
   maxDailyCalories,
@@ -23,10 +24,11 @@ import {
   type Recommendation,
 } from "@csc-3100-ama/shared";
 import { useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import type { AppTab } from "../components/BottomTabBar";
 import { Helper, LinkText } from "../components/FormFields";
+import { InitialsAvatar } from "../components/InitialsAvatar";
 import { MacroMatchSummary } from "../components/MacroMatchSummary";
 import { MealCard } from "../components/MealCard";
 import { NutritionRing } from "../components/NutritionRing";
@@ -104,13 +106,13 @@ export function DashboardScreen({
     <Page tabs contentStyle={styles.content}>
       <View style={styles.userHeader}>
         <View style={styles.pill}>
-          <Image source={require("../../assets/images/avatar.jpg")} style={styles.avatar} accessibilityIgnoresInvertColors />
+          <InitialsAvatar name={name} />
           <View style={styles.pillCopy}>
             <Text style={styles.greeting} numberOfLines={1}>
               {greeting(new Date().getHours())},
             </Text>
             <Text style={styles.name} numberOfLines={2}>
-              {name}
+              {firstName(name)}
             </Text>
           </View>
         </View>
@@ -373,7 +375,6 @@ const makeStyles = (p: Palette) => {
       borderRadius: 14,
       backgroundColor: p.pillBg,
     },
-    avatar: { width: 34, height: 34, borderRadius: 18 },
     pillCopy: { flexShrink: 1, gap: 2 },
     greeting: { fontSize: 10, color: p.greeting },
     name: { fontSize: 13, fontWeight: "700", color: "#ffffff" },

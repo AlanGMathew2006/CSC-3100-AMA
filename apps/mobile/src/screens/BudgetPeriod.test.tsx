@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { api } from "../lib/api";
 import { PREFERENCES, PROFILE } from "../test/fixtures";
 import { ThemeProvider } from "../theme";
+import { finishOnboarding, nextStep, startOnboarding } from "../test/onboarding";
 import { OnboardingScreen } from "./OnboardingScreen";
 import { ProfileScreen } from "./ProfileScreen";
 
@@ -180,11 +181,13 @@ describe("OnboardingScreen Dining Dollars period", () => {
   it("saves the chosen term with the plan", async () => {
     const onComplete = jest.fn();
     await render(<OnboardingScreen onComplete={onComplete} />);
-    await fireEvent.changeText(screen.getByLabelText("Dining Dollar Balance"), "605");
-    await fireEvent.changeText(screen.getByLabelText("Daily Spending Target"), "25");
+    await startOnboarding();
     await chooseTerm("Spring 2027");
+    await fireEvent.changeText(screen.getByLabelText("Dining Dollar Balance"), "605");
+    await nextStep();
+    await fireEvent.changeText(screen.getByLabelText("Daily Spending Target"), "25");
     expect(screen.getByText("Suggested daily budget: $5.00")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "See my recommendations" }));
+    await finishOnboarding();
     await waitFor(() => expect(onComplete).toHaveBeenCalled());
     expect(mocked.completeOnboarding).toHaveBeenCalledWith(expect.objectContaining(SPRING));
   });

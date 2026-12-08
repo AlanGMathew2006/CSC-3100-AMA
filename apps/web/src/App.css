@@ -521,12 +521,31 @@ button.eye-icon {
   background: #154734;
 }
 
-.avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #d8bca3 0%, #b58a64 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+/* The user's initials in place of a profile photo: gold with dark green letters (about 5:1). */
+.initials-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #c5b783;
+  color: #154734;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.initials-avatar--small {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+
+.initials-avatar--large {
+  width: 48px;
+  height: 48px;
+  font-size: 17px;
 }
 
 .profile-copy {
@@ -1128,12 +1147,6 @@ button.eye-icon {
   border-radius: 14px;
   gap: 8px;
   padding-right: 12px;
-}
-
-.avatar {
-  width: 34px;
-  height: 34px;
-  object-fit: cover;
 }
 
 .profile-greeting {
@@ -2642,13 +2655,6 @@ html[data-theme="dark"] .open-badge--unknown {
   background: #fff;
 }
 
-.profile-summary-card img {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
 .profile-summary-card div {
   display: flex;
   flex-direction: column;
@@ -3021,9 +3027,16 @@ html[data-theme="dark"] .open-badge--unknown {
   font-size: 13px;
 }
 
+/* Onboarding fills the screen so a short step keeps its buttons at the bottom, not mid-page. */
+.page-shell--onboarding {
+  display: flex;
+  flex-direction: column;
+}
+
 .onboarding-content {
-  gap: 20px;
-  padding-top: 42px;
+  flex: 1;
+  gap: 14px;
+  padding-top: 16px;
 }
 
 .auth-content:not(.onboarding-content) {
@@ -3032,15 +3045,9 @@ html[data-theme="dark"] .open-badge--unknown {
 
 .onboarding-form {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 16px;
-}
-
-.onboarding-form > .section-header {
-  margin: 0;
-  color: #68736d;
-  font-size: 12px;
-  letter-spacing: 0;
+  gap: 14px;
 }
 
 .onboarding-form .field-group {
@@ -3067,26 +3074,146 @@ html[data-theme="dark"] .open-badge--unknown {
   text-transform: none;
 }
 
-.goals-details {
-  padding: 10px 12px;
+.onboarding-form .primary-button {
+  min-height: 56px;
+}
+
+.onboarding-welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.onboarding-welcome .primary-button {
+  margin-top: auto;
+}
+
+.onboarding-welcome-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.onboarding-step-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.onboarding-step-count {
+  margin: 0;
+  color: #68736d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.onboarding-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ded8c7;
+}
+
+.onboarding-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #154734;
+}
+
+.onboarding-step-header h2 {
+  margin: 2px 0 0;
+  color: #154734;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.onboarding-step-intro {
+  margin: 0;
+  color: #68736d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.onboarding-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.onboarding-nav .primary-button {
+  flex: 1;
+  width: auto;
+}
+
+/* Back and Next: equal 56px circles with arrows. */
+.step-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid #154734;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+.step-button:hover {
+  transform: translateY(-1px);
+}
+
+.step-button--back {
+  background: transparent;
+  color: #154734;
+}
+
+.step-button--next {
+  background: #154734;
+  color: #f5f3ed;
+}
+
+.onboarding-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-review li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid #ded8c7;
   border-radius: 12px;
   background: #fff;
 }
 
-.goals-details summary {
+.onboarding-review strong {
   color: #154734;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
 }
 
-.goals-details .metric-input-grid {
-  margin-top: 12px;
+.onboarding-review p {
+  margin: 4px 0 0;
+  color: #24302b;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
-.onboarding-form .primary-button {
-  min-height: 52px;
+.onboarding-review .link-button {
+  min-height: 44px;
+  min-width: 44px;
+  color: #154734;
+  text-decoration: underline;
 }
 
 @media (min-width: 768px) {
@@ -3221,6 +3348,45 @@ html[data-theme="dark"] .filter-select-wrap select {
   background: var(--dark-surface);
   color: var(--dark-text);
   box-shadow: none;
+}
+
+/* Back follows .secondary-button in dark mode; Next keeps the primary green. */
+html[data-theme="dark"] .step-button--back {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .onboarding-review li {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+}
+
+html[data-theme="dark"] .onboarding-step-header h2,
+html[data-theme="dark"] .onboarding-review strong,
+html[data-theme="dark"] .onboarding-review .link-button {
+  color: var(--dark-green-bright);
+}
+
+html[data-theme="dark"] .onboarding-review p {
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .onboarding-step-count,
+html[data-theme="dark"] .onboarding-step-intro {
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .onboarding-progress {
+  background: var(--dark-track);
+}
+
+html[data-theme="dark"] .onboarding-progress span {
+  background: var(--dark-green-bright);
+}
+
+html[data-theme="dark"] .initials-avatar {
+  background: var(--dark-gold);
 }
 
 html[data-theme="dark"] .profile-pill,

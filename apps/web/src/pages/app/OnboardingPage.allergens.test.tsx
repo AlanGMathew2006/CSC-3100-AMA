@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
+import { advanceTo, enterMoney, finishOnboarding, startOnboarding } from "../../test/onboarding";
 import { OnboardingPage } from "./OnboardingPage";
 
 // The API layer is mocked; no network, no Supabase.
@@ -9,9 +10,11 @@ vi.mock("../../lib/api");
 
 const mocked = vi.mocked(api);
 
+// Through the money steps to "What you avoid".
 async function fillPlan(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText(/Dining Dollar Balance/), "400");
-  await user.type(screen.getByLabelText(/Daily Spending Target/), "25");
+  await startOnboarding(user);
+  await enterMoney(user, "400", "25");
+  await advanceTo(user, "What you avoid");
 }
 
 beforeEach(() => {
@@ -30,7 +33,7 @@ describe("OnboardingPage allergens and avoided foods", () => {
     await user.click(screen.getByRole("button", { name: "Peanut" }));
     await user.click(screen.getByRole("button", { name: "Shellfish" }));
     await user.type(screen.getByLabelText("Food to avoid"), "mushroom{Enter}");
-    await user.click(screen.getByRole("button", { name: "See my recommendations" }));
+    await finishOnboarding(user);
 
     await vi.waitFor(() => expect(onComplete).toHaveBeenCalled());
     expect(mocked.completeOnboarding).toHaveBeenCalledTimes(1);
@@ -46,7 +49,7 @@ describe("OnboardingPage allergens and avoided foods", () => {
     render(<OnboardingPage onComplete={onComplete} />);
 
     await fillPlan(user);
-    await user.click(screen.getByRole("button", { name: "See my recommendations" }));
+    await finishOnboarding(user);
 
     await vi.waitFor(() => expect(onComplete).toHaveBeenCalled());
     expect(mocked.updatePreferences).not.toHaveBeenCalled();
@@ -60,7 +63,7 @@ describe("OnboardingPage allergens and avoided foods", () => {
 
     await fillPlan(user);
     await user.click(screen.getByRole("button", { name: "Milk" }));
-    await user.click(screen.getByRole("button", { name: "See my recommendations" }));
+    await finishOnboarding(user);
 
     expect((await screen.findByRole("alert")).textContent).toContain("couldn't save your allergens");
     expect(onComplete).not.toHaveBeenCalled();
@@ -73,7 +76,11 @@ describe("OnboardingPage preferred locations", () => {
       { id: "1", name: "Chick-fil-A (1901 Marketplace)", restaurant: "Chick-fil-A", campus_area: "1901 Marketplace" },
       { id: "2", name: "Panda Express (1901 Marketplace)", restaurant: "Panda Express", campus_area: "1901 Marketplace" },
     ]);
+    const user = userEvent.setup();
     render(<OnboardingPage onComplete={vi.fn()} />);
+    await startOnboarding(user);
+    await enterMoney(user, "400", "25");
+    await advanceTo(user, "Where you eat");
     expect(await screen.findByRole("button", { name: "Chick-fil-A (1901 Marketplace)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Panda Express (1901 Marketplace)" })).toBeTruthy();
   });

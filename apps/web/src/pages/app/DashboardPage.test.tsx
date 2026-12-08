@@ -42,6 +42,18 @@ beforeEach(() => {
   mocked.logMeal.mockResolvedValue({});
 });
 
+describe("DashboardPage greeting", () => {
+  it("greets by first name next to the initials, with no photo", async () => {
+    renderDashboard();
+    const header = (await screen.findByText("Test")).closest(".profile-pill") as HTMLElement;
+    expect(within(header).queryByText("Test Student")).toBeNull();
+    const avatar = within(header).getByTestId("initials-avatar");
+    expect(avatar.textContent).toBe("TS");
+    expect(avatar.getAttribute("aria-hidden")).toBe("true");
+    expect(header.querySelector("img")).toBeNull();
+  });
+});
+
 describe("DashboardPage recommendations", () => {
   it("applies the saved theme when the dashboard loads", async () => {
     mocked.fetchPreferences.mockResolvedValue({ ...PREFERENCES, theme: "dark" });

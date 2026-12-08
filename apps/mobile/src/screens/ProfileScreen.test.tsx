@@ -64,6 +64,9 @@ describe("ProfileScreen", () => {
     expect(screen.getByText("Preferences")).toBeTruthy();
     expect(screen.getByText("Test Student")).toBeTruthy();
     expect(screen.getByText("Dining Dollars Plan · active")).toBeTruthy();
+    // Initials in place of a photo, hidden from screen readers since the name is next to them.
+    expect(screen.getByTestId("initials-avatar", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("TS", { includeHiddenElements: true })).toBeTruthy();
     expect(await screen.findByDisplayValue("412.5")).toBeTruthy();
     expect(screen.getByDisplayValue("25")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Balanced" }).props.accessibilityState.selected).toBe(true);

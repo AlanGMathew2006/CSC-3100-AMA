@@ -27,7 +27,7 @@ import {
   type MoneyFields,
 } from "@csc-3100-ama/shared";
 import { useEffect, useState } from "react";
-import { Image, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { AvoidancePicker } from "../components/AvoidancePicker";
 import { BudgetPeriodFields, BudgetSuggestion } from "../components/BudgetPeriodFields";
@@ -41,6 +41,7 @@ import {
 import { ChoiceChip, ChoiceGroup, ChoiceList } from "../components/Choice";
 import { Helper, PrimaryButton } from "../components/FormFields";
 import { Icon } from "../components/Icon";
+import { InitialsAvatar } from "../components/InitialsAvatar";
 import { Page } from "../components/Page";
 import { PageTitle, tabContent } from "../components/PageTitle";
 import { Text, TextInput } from "../components/Text";
@@ -215,11 +216,7 @@ export function ProfileScreen({
     <Page tabs contentStyle={tabContent}>
       <PageTitle>Preferences</PageTitle>
       <View style={styles.summary}>
-        <Image
-          source={require("../../assets/images/profile-avatar.jpg")}
-          style={styles.avatar}
-          accessibilityIgnoresInvertColors
-        />
+        <InitialsAvatar name={name} size="large" />
         <View style={styles.summaryCopy}>
           <Text style={styles.summaryName}>{name}</Text>
           <Text style={styles.summaryPlan}>Dining Dollars Plan · active</Text>
@@ -430,7 +427,6 @@ const makeStyles = (p: Palette) =>
       borderRadius: radii.card,
       backgroundColor: p.surface,
     },
-    avatar: { width: 48, height: 48, borderRadius: 24 },
     summaryCopy: { flex: 1, minWidth: 0, gap: 3 },
     summaryName: { fontSize: 15, fontWeight: "700", color: p.heading },
     summaryPlan: { fontSize: 11, color: p.muted },

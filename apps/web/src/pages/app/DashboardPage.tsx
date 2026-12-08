@@ -3,6 +3,7 @@ import {
   diningDollarsView,
   displayName as userDisplayName,
   errorMessage,
+  firstName,
   greeting,
   macroScoreText,
   maxDailyCalories,
@@ -25,6 +26,7 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
+import { InitialsAvatar } from "../../components/InitialsAvatar";
 import { MacroMatchSummary } from "../../components/MacroMatch";
 import { MealCard } from "../../components/MealCard";
 import { NotificationCenter } from "../../components/NotificationCenter";
@@ -118,14 +120,10 @@ export function DashboardPage({
       <main className="app-content dashboard-content">
         <header className="user-header">
           <div className="profile-pill">
-            <img
-              className="avatar"
-              src={`/assets/figma/dashboard-${view}-avatar.jpg`}
-              alt=""
-            />
+            <InitialsAvatar name={displayName} />
             <div className="profile-copy">
               <span className="profile-greeting">{greeting(new Date().getHours())},</span>
-              <strong>{displayName}</strong>
+              <strong>{firstName(displayName)}</strong>
             </div>
           </div>
           {/* Re-checked whenever Home's data reloads (opening Home, logging or removing a meal). */}

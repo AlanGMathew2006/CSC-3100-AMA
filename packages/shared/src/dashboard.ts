@@ -36,6 +36,24 @@ export function displayName(profile: Profile | null | undefined, user: UserLike 
   );
 }
 
+const nameWords = (name: string) => name.trim().split(/\s+/).filter(Boolean);
+const firstLetter = (word: string) => (Array.from(word)[0] ?? "").toLocaleUpperCase();
+
+// The first word of a name, for the Home greeting ("Good evening, Alan"). Display only: the saved
+// name is unchanged.
+export function firstName(name: string): string {
+  return nameWords(name)[0] ?? "";
+}
+
+// Up to two initials for the avatar circle: the first letters of the first and last words ("AM"),
+// or one letter for a one-word name such as the email fallback.
+export function initials(name: string): string {
+  const words = nameWords(name);
+  if (words.length === 0) return "";
+  const first = firstLetter(words[0] as string);
+  return words.length === 1 ? first : first + firstLetter(words[words.length - 1] as string);
+}
+
 export interface MacroSummaryRow {
   key: NutrientKey;
   label: string;

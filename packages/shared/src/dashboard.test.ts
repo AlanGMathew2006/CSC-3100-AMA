@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { diningDollarsView, displayName, greeting, nutritionRingSegments, nutritionView, ringArcs, ringLegendText, weeklyBarPercent, weeklyDays } from "./dashboard.js";
+import { diningDollarsView, displayName, firstName, greeting, initials, nutritionRingSegments, nutritionView, ringArcs, ringLegendText, weeklyBarPercent, weeklyDays } from "./dashboard.js";
 import type { DashboardData } from "./dashboard-types.js";
 
 // Mock data only.
@@ -39,6 +39,24 @@ describe("displayName", () => {
     assert.equal(displayName(null, { user_metadata: { full_name: "Pat Lee" } }), "Pat Lee");
     assert.equal(displayName(null, { email: "kai@example.com" }), "kai");
     assert.equal(displayName(null, null), "Student");
+  });
+});
+
+describe("firstName and initials", () => {
+  it("uses the first word for the greeting and keeps one-word names whole", () => {
+    assert.equal(firstName("Alan Mathew"), "Alan");
+    assert.equal(firstName("  Mary  Ann   Lee "), "Mary");
+    assert.equal(firstName("kai"), "kai");
+    assert.equal(firstName("   "), "");
+  });
+
+  it("takes the first letters of the first and last words", () => {
+    assert.equal(initials("Alan Mathew"), "AM");
+    assert.equal(initials("mary ann lee"), "ML");
+    assert.equal(initials("kai"), "K");
+    assert.equal(initials("Student"), "S");
+    assert.equal(initials("Émile Zola"), "ÉZ");
+    assert.equal(initials(""), "");
   });
 });
 

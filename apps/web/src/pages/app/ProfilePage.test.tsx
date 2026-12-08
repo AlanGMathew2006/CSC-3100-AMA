@@ -46,6 +46,19 @@ describe("ProfilePage theme", () => {
 const renderProfile = () =>
   render(<ProfilePage profile={PROFILE} onNavigate={vi.fn()} onProfileChanged={vi.fn()} />);
 
+describe("ProfilePage summary", () => {
+  it("shows the full name with initials instead of a photo", async () => {
+    mocked.fetchPreferences.mockResolvedValue(PREFERENCES);
+    renderProfile();
+    expect(screen.getByText("Test Student")).toBeTruthy();
+    const avatar = screen.getByTestId("initials-avatar");
+    expect(avatar.textContent).toBe("TS");
+    expect(avatar.getAttribute("aria-hidden")).toBe("true");
+    expect(document.querySelector(".profile-summary-card img")).toBeNull();
+    await screen.findByRole("button", { name: "Dark" });
+  });
+});
+
 describe("ProfilePage Dining Dollars", () => {
   beforeEach(() => {
     mocked.updateProfile.mockClear();

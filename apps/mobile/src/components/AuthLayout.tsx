@@ -5,14 +5,14 @@ import { Page } from "./Page";
 import { Text } from "./Text";
 
 // Heading and intro text at the top of the auth and onboarding pages (.intro-block).
-export function IntroBlock({ title, children }: { title: string; children: ReactNode }) {
+export function IntroBlock({ title, children }: { title: string; children?: ReactNode }) {
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.intro}>
       <Text accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
-      <Text style={styles.copy}>{children}</Text>
+      {children ? <Text style={styles.copy}>{children}</Text> : null}
     </View>
   );
 }

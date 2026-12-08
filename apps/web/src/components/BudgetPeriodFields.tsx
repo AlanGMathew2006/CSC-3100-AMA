@@ -6,7 +6,7 @@ import {
   chooseTerm,
   datesEditedFromTerm,
   findTerm,
-  formatIsoDate,
+  formatDateRange,
   suggestDailyBudget,
   termOptions,
   type BudgetPeriodValues,
@@ -14,7 +14,6 @@ import {
 } from "@csc-3100-ama/shared";
 import { useState, type ReactNode } from "react";
 
-const range = (start: string, end: string) => `${formatIsoDate(start)} – ${formatIsoDate(end)}`;
 
 type Variant = "onboarding" | "profile";
 type InvalidField = "term" | "start" | "end" | null;
@@ -113,7 +112,7 @@ export function BudgetPeriodFields({
       {replace && (
         <div className="budget-replace" role="group" aria-label="Replace your dates?">
           <p>
-            {`Replace your dates (${range(values.start, values.end)}) with ${replace.label}'s dates (${range(replace.start, replace.end)})?`}
+            {`Replace your dates (${formatDateRange(values.start, values.end)}) with ${replace.label}'s dates (${formatDateRange(replace.start, replace.end)})?`}
           </p>
           <div className="budget-replace-actions">
             <button
@@ -143,7 +142,7 @@ export function BudgetPeriodFields({
       </div>
       {datesEditedFromTerm(values) && term && (
         <p className="field-helper budget-period-note">
-          Edited from the official {term.label} dates ({range(term.start, term.end)}).
+          Edited from the official {term.label} dates ({formatDateRange(term.start, term.end)}).
         </p>
       )}
     </fieldset>

@@ -27,6 +27,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
 import { BrandHeader } from "../../components/BrandHeader";
+import { InitialsAvatar } from "../../components/InitialsAvatar";
 import { BudgetPeriodFields, BudgetSuggestion } from "../../components/BudgetPeriodFields";
 import { MealReminderSettings } from "../../components/MealReminderSettings";
 import {
@@ -199,7 +200,7 @@ export function ProfilePage({
       <main className="app-content profile-content">
         <h1>Preferences</h1>
         <div className="profile-summary-card">
-          <img src="/assets/figma/profile-avatar.jpg" alt="" />
+          <InitialsAvatar name={name} size="large" />
           <div>
             <strong>{name}</strong>
             <span>Dining Dollars Plan · active</span>
