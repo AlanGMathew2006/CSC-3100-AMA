@@ -27,6 +27,7 @@ import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { BrandHeader } from "../../components/BrandHeader";
 import { MacroMatchSummary } from "../../components/MacroMatch";
 import { MealCard } from "../../components/MealCard";
+import { NotificationCenter } from "../../components/NotificationCenter";
 import { useDashboard } from "../../hooks/useDashboard";
 import { useMenu } from "../../hooks/useMenu";
 import { useRecommendations } from "../../hooks/useRecommendations";
@@ -127,9 +128,8 @@ export function DashboardPage({
               <strong>{displayName}</strong>
             </div>
           </div>
-          <button type="button" className="alert-button" aria-label="Notifications">
-            <img src="/assets/figma/bell-dot.svg" alt="" aria-hidden="true" />
-          </button>
+          {/* Re-checked whenever Home's data reloads (opening Home, logging or removing a meal). */}
+          <NotificationCenter refreshKey={data} onNavigate={onNavigate} />
         </header>
 
         {error && (

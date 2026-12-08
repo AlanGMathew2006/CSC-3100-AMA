@@ -16,6 +16,10 @@ export const EMPTY_PREFERENCES: UserPreferences = {
   nutrition_priorities: [],
   budget_alerts_enabled: true,
   theme: "light",
+  meal_reminder_days: [],
+  breakfast_reminder: null,
+  lunch_reminder: null,
+  dinner_reminder: null,
 };
 
 export type OnboardingFieldName = "balance" | "target" | "calories" | "protein" | "carbs" | "fat";

@@ -17,6 +17,7 @@ import {
   HALAL_FRIENDLY_NOTE,
   moneyFields,
   NUTRITION_PRIORITIES as PRIORITIES,
+  reminderFormProblem,
   validateGoalEdits,
   validateProfileMoney,
   type GoalFieldName,
@@ -27,6 +28,7 @@ import { BottomNav, type AppTab } from "../../components/BottomNav";
 import { AvoidancePicker } from "../../components/AvoidancePicker";
 import { BrandHeader } from "../../components/BrandHeader";
 import { BudgetPeriodFields, BudgetSuggestion } from "../../components/BudgetPeriodFields";
+import { MealReminderSettings } from "../../components/MealReminderSettings";
 import {
   fetchGoals,
   fetchMealLogs,
@@ -142,6 +144,11 @@ export function ProfilePage({
     const goalError = validateGoalEdits(loadedGoals, goals);
     if (goalError) {
       setError(goalError.message);
+      return;
+    }
+    const reminderIssue = reminderFormProblem(preferences);
+    if (reminderIssue) {
+      setError(reminderIssue);
       return;
     }
     const periodChanged = !sameBudgetPeriod(loadedPeriod, period);
@@ -300,8 +307,12 @@ export function ProfilePage({
               <h2>Settings</h2>
               <label className="setting-card setting-switch">
                 <span>
-                  <strong>Budget alerts &amp; tips</strong>
-                  <small>Notify when nearing daily Dining Dollar target</small>
+                  <strong>Budget alerts</strong>
+                  <small>
+                    Your daily target status on Home, and a warning in notifications if your
+                    recent spending would use up your tracked balance before your period ends.
+                    Estimates from what you log here, not your Cal Poly account.
+                  </small>
                 </span>
                 <input
                   type="checkbox"
@@ -314,6 +325,10 @@ export function ProfilePage({
                   }
                 />
               </label>
+              <MealReminderSettings
+                value={preferences}
+                onChange={(reminders) => setPreferences((current) => ({ ...current, ...reminders }))}
+              />
             </section>
 
             <section className="profile-setting-section">

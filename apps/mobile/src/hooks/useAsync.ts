@@ -13,7 +13,7 @@ interface LoadState<T> {
 // Loads data on mount (and again on reload(), when `load` changes or when `refreshKey` changes),
 // keeping the last result while it reloads. The same loading/error/data shape as the web hooks (useMenu,
 // useRecommendations, ...). Pass a stable `load` (a module function or a useCallback).
-export function useLoad<T>(load: () => Promise<T>, enabled = true, refreshKey = 0) {
+export function useLoad<T>(load: () => Promise<T>, enabled = true, refreshKey: unknown = 0) {
   const [state, setState] = useState<LoadState<T>>({
     data: null,
     loading: enabled,

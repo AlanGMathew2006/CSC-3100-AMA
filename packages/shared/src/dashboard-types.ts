@@ -1,3 +1,4 @@
+import type { DayKey } from "./hours.js";
 // Shapes of the dashboard, meal-log, goals and preferences API payloads, shared by the web and
 // mobile apps. The Profile type lives in index.ts.
 import type { Profile } from "./index.js";
@@ -72,6 +73,11 @@ export interface UserPreferences {
   nutrition_priorities: string[];
   budget_alerts_enabled: boolean;
   theme: "light" | "dark";
+  // Meal reminders (notifications.ts): local times, or null for none, on the chosen days.
+  meal_reminder_days: DayKey[];
+  breakfast_reminder: string | null;
+  lunch_reminder: string | null;
+  dinner_reminder: string | null;
 }
 
 export interface DiningLocation {

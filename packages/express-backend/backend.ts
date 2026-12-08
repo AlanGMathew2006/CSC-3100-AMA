@@ -7,10 +7,16 @@ import express, {
 } from "express";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pathToFileURL } from "node:url";
-import { budgetPeriodProblem } from "@csc-3100-ama/shared";
+import {
+  DINING_TIME_ZONE,
+  budgetPeriodProblem,
+  isValidTimeZone,
+  reminderSettingsProblem,
+} from "@csc-3100-ama/shared";
 import { toErrorResponse } from "./services/http-error.js";
 import { verifySupabaseToken, type AuthenticatedUser } from "./services/supabase.js";
 import * as menu from "./services/menu-service.js";
+import * as notifications from "./services/notification-service.js";
 import * as recommendations from "./services/recommendation-service.js";
 import * as svc from "./services/user-service.js";
 
@@ -181,6 +187,12 @@ const validatePreferenceSettings: RequestHandler = (req, res, next) => {
     res.status(400).json({ error: "theme must be light or dark" });
     return;
   }
+  // Meal reminder days and local times (notifications.ts); the database checks them too.
+  const reminderProblem = reminderSettingsProblem(record);
+  if (reminderProblem) {
+    res.status(400).json({ error: reminderProblem });
+    return;
+  }
   next();
 };
 
@@ -334,6 +346,35 @@ app.post(
 app.delete(
   "/api/meal-logs/:logId",
   handle((req) => svc.deleteMealLog(req.db, req.userId, String(req.params.logId))),
+);
+
+// In-app notifications. The app sends its IANA time zone (?tz=America/Los_Angeles) so reminders and
+// "today" follow the student's local clock; without one, Cal Poly's zone is used.
+app.get(
+  "/api/notifications",
+  handle((req, res) => {
+    const tz = queryString(req.query.tz) ?? DINING_TIME_ZONE;
+    if (!isValidTimeZone(tz)) {
+      res.status(400).json({ error: "tz must be an IANA time zone, like America/Los_Angeles" });
+      return;
+    }
+    return notifications.syncNotifications(req.db, req.userId, tz);
+  }),
+);
+app.patch(
+  "/api/notifications/:id",
+  handle(async (req, res) => {
+    const { read, dismissed } = (req.body ?? {}) as Record<string, unknown>;
+    if ((read !== undefined && read !== true) || (dismissed !== undefined && dismissed !== true) || (!read && !dismissed)) {
+      res.status(400).json({ error: "Send read: true or dismissed: true" });
+      return;
+    }
+    await notifications.updateNotification(req.db, req.userId, String(req.params.id), {
+      read: read === true,
+      dismissed: dismissed === true,
+    });
+    res.status(204).end();
+  }),
 );
 
 app.get(

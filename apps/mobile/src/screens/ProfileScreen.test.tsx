@@ -69,7 +69,7 @@ describe("ProfileScreen", () => {
     expect(screen.getByRole("button", { name: "Balanced" }).props.accessibilityState.selected).toBe(true);
     expect(screen.getByRole("button", { name: "Vegan" }).props.accessibilityState.selected).toBe(false);
     expect(screen.getByRole("button", { name: "Milk" }).props.accessibilityState.selected).toBe(true);
-    expect(screen.getByText("Budget alerts & tips")).toBeTruthy();
+    expect(screen.getByText("Budget alerts")).toBeTruthy();
     expect(screen.getByText("Privacy policy")).toBeTruthy();
   });
 

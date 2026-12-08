@@ -128,6 +128,7 @@ export * from "./format.js";
 export * from "./locations.js";
 export * from "./macro-labels.js";
 export * from "./mealLog.js";
+export * from "./notifications.js";
 export * from "./menu.js";
 export * from "./onboarding.js";
 export * from "./recommendation-helpers.js";

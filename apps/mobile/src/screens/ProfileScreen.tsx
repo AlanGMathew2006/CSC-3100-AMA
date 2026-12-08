@@ -17,6 +17,7 @@ import {
   goalValues,
   validateGoalEdits,
   validateProfileMoney,
+  reminderFormProblem,
   type GoalFieldName,
   type GoalValues,
   type Profile,
@@ -30,6 +31,13 @@ import { Image, Pressable, StyleSheet, Switch, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { AvoidancePicker } from "../components/AvoidancePicker";
 import { BudgetPeriodFields, BudgetSuggestion } from "../components/BudgetPeriodFields";
+import { MealReminderSettings } from "../components/MealReminderSettings";
+import {
+  reminderPermission,
+  requestReminderPermission,
+  syncReminderNotifications,
+  type ReminderPermission,
+} from "../lib/reminderNotifications";
 import { ChoiceChip, ChoiceGroup, ChoiceList } from "../components/Choice";
 import { Helper, PrimaryButton } from "../components/FormFields";
 import { Icon } from "../components/Icon";
@@ -96,6 +104,16 @@ export function ProfileScreen({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [permission, setPermission] = useState<ReminderPermission>("undetermined");
+  useEffect(() => {
+    let active = true;
+    void reminderPermission().then((status) => {
+      if (active) setPermission(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [logoutError, setLogoutError] = useState("");
 
   const preferences: UserPreferences = edits ?? { ...EMPTY_PREFERENCES, ...saved.data };
@@ -132,6 +150,11 @@ export function ProfileScreen({
       setError(goalError.message);
       return;
     }
+    const reminderIssue = reminderFormProblem(preferences);
+    if (reminderIssue) {
+      setError(reminderIssue);
+      return;
+    }
 
     const periodChanged = !sameBudgetPeriod(loadedPeriod, period);
     const periodIssue = periodChanged ? validateBudgetPeriod(period) : null;
@@ -157,6 +180,17 @@ export function ProfileScreen({
       setGoalEdits({});
       setPeriodEdits(null);
       setNotice("Preferences saved.");
+      // Phone reminders: ask for notifications only once a reminder is set, then reschedule (which
+      // also clears them when reminders were turned off).
+      const wantsReminders =
+        preferences.meal_reminder_days.length > 0 &&
+        [preferences.breakfast_reminder, preferences.lunch_reminder, preferences.dinner_reminder].some(Boolean);
+      if (wantsReminders) {
+        const status = await requestReminderPermission();
+        setPermission(status);
+        if (status === "granted") setNotice("Preferences saved. Meal reminders are scheduled on this phone.");
+      }
+      void syncReminderNotifications();
       onProfileChanged();
     } catch (err) {
       setError(errorMessage(err));
@@ -301,16 +335,25 @@ export function ProfileScreen({
             </Text>
             <View style={styles.settingCard}>
               <View style={styles.settingCopy}>
-                <Text style={styles.settingTitle}>Budget alerts &amp; tips</Text>
-                <Text style={styles.settingNote}>Notify when nearing daily Dining Dollar target</Text>
+                <Text style={styles.settingTitle}>Budget alerts</Text>
+                <Text style={styles.settingNote}>
+                  Your daily target status on Home, and a warning in notifications if your recent spending would
+                  use up your tracked balance before your period ends. Estimates from what you log here, not your
+                  Cal Poly account.
+                </Text>
               </View>
               <Switch
-                accessibilityLabel="Budget alerts & tips"
+                accessibilityLabel="Budget alerts"
                 value={preferences.budget_alerts_enabled}
                 onValueChange={(budget_alerts_enabled) => update({ budget_alerts_enabled })}
                 trackColor={{ true: palette.mode === "dark" ? "#2e7d62" : "#154734" }}
               />
             </View>
+            <MealReminderSettings
+              value={preferences}
+              onChange={(reminders) => update(reminders)}
+              blocked={permission === "denied"}
+            />
           </View>
 
           <View style={styles.section}>

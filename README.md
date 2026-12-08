@@ -95,7 +95,11 @@ API that includes it: the API reads `meal_logs.deleted_at` and
 calls `delete_meal_log`. Then apply
 `packages/express-backend/supabase/migrations/20261208000000_budget_period.sql`
 (the Dining Dollars term and dates on the profile, saved by
-onboarding) before deploying an API that includes it. For a new project, run
+onboarding) before deploying an API that includes it. Then apply
+`packages/express-backend/supabase/migrations/20261209000000_notifications.sql`
+(in-app notifications and meal reminder settings) before deploying
+an API or app that includes them: Profile saves the reminder
+columns and Home calls `/api/notifications`. For a new project, run
 `packages/express-backend/supabase/schema.sql`. New email and
 Google users then receive their profile only when onboarding is
 submitted. Start both the web app and API from the repository
@@ -189,6 +193,18 @@ Checks: `npm run typecheck:mobile`, `npm run lint:mobile`,
 repository root (the root `npm test` and `npm run lint` only cover the
 web app, the API and the shared package). `npx expo export --platform ios` in `apps/mobile` checks
 that the app bundles.
+
+### Meal reminder notifications on the phone
+
+Meal reminders set in Profile come as phone notifications, scheduled
+on the phone with `expo-notifications` (local notifications: no push
+service, server job or account). They work in Expo Go. To try one:
+in Profile, set a reminder a few minutes ahead on today's day and
+save, allow notifications when the phone asks, then close the app.
+Tapping the notification opens Explore. Without permission (or on
+the web) reminders only show in the app's notification list. The
+spending-pace warning is in-app only: sending it while the app is
+closed would need push notifications from a server.
 
 ### Email links on mobile
 

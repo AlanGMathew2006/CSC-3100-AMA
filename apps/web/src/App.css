@@ -1846,6 +1846,232 @@ html[data-theme="dark"] .budget-suggestion .link-button {
   color: var(--dark-gold);
 }
 
+/* Home's notification bell and sheet (NotificationCenter). */
+.alert-button {
+  position: relative;
+}
+
+.alert-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #b5473d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.notification-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 18px;
+  border-radius: 20px;
+}
+
+.notification-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notification-sheet-header h2 {
+  margin: 0;
+  color: #154734;
+  font-size: 17px;
+}
+
+.notification-status,
+.notification-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notification-status {
+  padding: 10px 12px;
+  border: 1px solid #ded8c7;
+  border-radius: 12px;
+  background: #faf8f2;
+}
+
+.notification-status strong {
+  display: block;
+  color: #154734;
+}
+
+.notification-empty {
+  color: #68736d;
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #ded8c7;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.notification-item--unread {
+  border-color: #c5b783;
+  box-shadow: inset 3px 0 0 #154734;
+}
+
+.notification-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notification-item-head strong {
+  color: #154734;
+  font-size: 13px;
+}
+
+.notification-new {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #154734;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notification-item p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notification-item time {
+  color: #68736d;
+  font-size: 11px;
+}
+
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.notification-actions .link-button {
+  font-size: 12px;
+}
+
+/* Profile: meal reminder times and days, in the Settings section. */
+.meal-reminders {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.meal-reminders legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+.meal-reminders legend strong {
+  color: #154734;
+  font-size: 13px;
+}
+
+.meal-reminders small {
+  color: #68736d;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.meal-reminder-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.meal-reminder-times label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #24302b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.meal-reminder-times input[type="time"] {
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #154734;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.meal-reminder-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.meal-reminder-days .choice-chip {
+  min-height: 30px;
+  padding: 5px 10px;
+}
+
+html[data-theme="dark"] .notification-sheet-header h2,
+html[data-theme="dark"] .notification-status strong,
+html[data-theme="dark"] .notification-item-head strong,
+html[data-theme="dark"] .meal-reminders legend strong {
+  color: var(--dark-gold);
+}
+
+html[data-theme="dark"] .notification-status,
+html[data-theme="dark"] .notification-item {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .notification-item time,
+html[data-theme="dark"] .notification-empty,
+html[data-theme="dark"] .meal-reminders small {
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .meal-reminder-times label {
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .meal-reminder-times input[type="time"] {
+  color: var(--dark-text);
+  color-scheme: dark;
+}
+
 /* Dashboard: today's logged meals, with Remove for one added by mistake. */
 .todays-meals {
   display: flex;

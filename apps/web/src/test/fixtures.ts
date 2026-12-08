@@ -305,4 +305,8 @@ export const PREFERENCES: UserPreferences = {
   nutrition_priorities: [],
   budget_alerts_enabled: false,
   theme: "light",
+  meal_reminder_days: [],
+  breakfast_reminder: null,
+  lunch_reminder: null,
+  dinner_reminder: null,
 };
