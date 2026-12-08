@@ -130,12 +130,15 @@ export function recommendationAsMenuItem(
 
 // What the user can do next when there are no recommendations: [button label, tab to open].
 export const NO_RECOMMENDATION_ACTIONS: Record<RecommendationsReason, [string, "profile" | "explore"]> = {
+  no_balance: ["Update your balance", "profile"],
   over_daily_budget: ["Browse all meals", "explore"],
   no_eligible_locations: ["Browse all meals", "explore"],
   no_feasible_meals: ["Adjust your filters", "profile"],
 };
 
 export const NO_RECOMMENDATION_MESSAGES: Record<RecommendationsReason, string> = {
+  no_balance:
+    "Your tracked Dining Dollars balance is $0.00, so there's nothing to recommend. If that's not right, update it on Profile.",
   over_daily_budget:
     "You've reached today's Dining Dollar target, so there are no recommendations right now.",
   no_eligible_locations:

@@ -63,7 +63,16 @@ Confirmed decisions:
 6. Student saves or logs a meal.
 7. The dashboard updates the remaining Dining Dollar balance and
    daily/weekly nutrition progress.
-8. A meal logged by mistake can be removed from Today's meals on
+8. During onboarding or on Profile, the student can pick a Cal
+   Poly term (dates prefilled from the Registrar calendar in
+   packages/shared/src/budget-period.ts, editable) or custom
+   dates. The app suggests a daily budget: (tracked balance +
+   Dining Dollars charged today) / days left, today and the end
+   date included. "Use" copies it into the daily target; it is
+   never saved over the target on its own. Matching keeps the
+   balance as a hard limit and uses the daily target to rank:
+   meals over it still show, labeled "$X over today's budget".
+9. A meal logged by mistake can be removed from Today's meals on
    the dashboard (after a confirmation). Its Dining Dollar charge
    is refunded once, unless the balance was typed in again after
    the charge.

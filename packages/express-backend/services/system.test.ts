@@ -583,3 +583,95 @@ test("delete log: an id that isn't a UUID is 404, and a database failure is a ge
   assert.equal(failed.status, 500);
   assert.deepEqual(failed.body, { error: "Something went wrong. Please try again." });
 });
+
+// ---------- Dining Dollars period (term and dates) ----------
+
+const SPRING_PERIOD = {
+  budget_term_id: "spring-2027",
+  budget_start_date: "2027-01-25",
+  budget_end_date: "2027-05-14", // edited from the official May 25
+};
+
+test("period: a profile save stores the term and the student's own dates on their row only", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    const saved = await call(baseUrl, "/api/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ id: "other-user", ...SPRING_PERIOD }),
+    });
+    assert.equal(saved.status, 200);
+    const mine = tables.profiles.find((p) => p.id === "test-user")!;
+    assert.deepEqual(
+      [mine.budget_term_id, mine.budget_start_date, mine.budget_end_date],
+      ["spring-2027", "2027-01-25", "2027-05-14"],
+    );
+    assert.equal(tables.profiles.find((p) => p.id === "other-user")?.budget_term_id, undefined);
+    // The suggestion is never written over the student's daily target.
+    assert.equal(mine.daily_spending_target, 20);
+
+    const cleared = await call(baseUrl, "/api/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ budget_term_id: null, budget_start_date: null, budget_end_date: null }),
+    });
+    assert.equal(cleared.status, 200);
+    assert.equal(mine.budget_term_id, null);
+  });
+});
+
+test("period: missing, partial, invalid, reversed and out-of-range dates are rejected before the database", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    for (const [body, error] of [
+      [{ budget_start_date: "2027-01-25" }, "budget_term_id, budget_start_date and budget_end_date go together"],
+      [{ ...SPRING_PERIOD, budget_end_date: "" }, "Enter both a start and an end date for your Dining Dollars period."],
+      [{ ...SPRING_PERIOD, budget_start_date: "2027-02-30" }, "Enter real dates as YYYY-MM-DD."],
+      [{ ...SPRING_PERIOD, budget_start_date: "2027-06-01" }, "The start date must be on or before the end date."],
+      [{ ...SPRING_PERIOD, budget_start_date: "2024-06-01" }, "Dates must be between 2025 and 2035."],
+      [{ ...SPRING_PERIOD, budget_term_id: "Spring 2027!" }, "Choose a term from the list."],
+      [{ ...SPRING_PERIOD, budget_end_date: 20270514 }, "budget_term_id, budget_start_date and budget_end_date must be strings or all null"],
+    ] as const) {
+      const response = await call(baseUrl, "/api/profile", { method: "PATCH", body: JSON.stringify(body) });
+      assert.equal(response.status, 400, JSON.stringify(body));
+      assert.deepEqual(response.body, { error });
+    }
+    assert.equal(tables.profiles[0]?.budget_term_id, undefined);
+  });
+});
+
+test("period: onboarding sends the period to the onboarding function, and validates it first", async () => {
+  const calls: Record<string, unknown>[] = [];
+  const db = {
+    rpc(name: string, args: Record<string, unknown>) {
+      assert.equal(name, "complete_onboarding_with_preferences");
+      calls.push(args);
+      return Promise.resolve({ data: null, error: null });
+    },
+  } as unknown as SupabaseClient;
+  const plan = { dining_dollars_balance: 500, daily_spending_target: 20, calories: 2000, protein_g: 100, carbs_g: 250, fat_g: 70 };
+  await withServer(db, async (baseUrl) => {
+    const ok = await fetch(`${baseUrl}/api/onboarding/complete`, {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-test-token", "Content-Type": "application/json" },
+      body: JSON.stringify({ ...plan, ...SPRING_PERIOD }),
+    });
+    assert.ok(ok.status < 300, String(ok.status));
+    assert.equal(calls[0]?.p_budget_term_id, "spring-2027");
+    assert.equal(calls[0]?.p_budget_end_date, "2027-05-14");
+
+    const skipped = await fetch(`${baseUrl}/api/onboarding/complete`, {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-test-token", "Content-Type": "application/json" },
+      body: JSON.stringify(plan),
+    });
+    assert.ok(skipped.status < 300);
+    assert.equal(calls[1]?.p_budget_term_id, null);
+
+    const reversed = await fetch(`${baseUrl}/api/onboarding/complete`, {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-test-token", "Content-Type": "application/json" },
+      body: JSON.stringify({ ...plan, ...SPRING_PERIOD, budget_start_date: "2027-06-01" }),
+    });
+    assert.equal(reversed.status, 400);
+    assert.equal(calls.length, 2);
+  });
+});

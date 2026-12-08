@@ -39,10 +39,15 @@ export interface Recommendation {
   targets: MacroValues;
   macro_match: MacroMatchResult;
   explanation: string;
+  // How far the meal goes past what's left of today's daily target (0 or missing: within it).
+  // Such meals still show, ranked lower.
+  over_budget_by?: number;
   objective: number;
 }
 
 export type RecommendationsReason =
+  | "no_balance"
+  // No longer returned: past the daily target, meals still show, ranked lower and labeled.
   | "over_daily_budget"
   | "no_eligible_locations"
   | "no_feasible_meals";

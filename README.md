@@ -92,7 +92,10 @@ third. Then apply
 `packages/express-backend/supabase/migrations/20261207000000_meal_log_refunds.sql`
 (meal-log removal with Dining Dollar refunds) before deploying an
 API that includes it: the API reads `meal_logs.deleted_at` and
-calls `delete_meal_log`. For a new project, run
+calls `delete_meal_log`. Then apply
+`packages/express-backend/supabase/migrations/20261208000000_budget_period.sql`
+(the Dining Dollars term and dates on the profile, saved by
+onboarding) before deploying an API that includes it. For a new project, run
 `packages/express-backend/supabase/schema.sql`. New email and
 Google users then receive their profile only when onboarding is
 submitted. Start both the web app and API from the repository

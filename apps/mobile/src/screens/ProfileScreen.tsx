@@ -1,4 +1,11 @@
 import {
+  budgetPeriodInput,
+  budgetPeriodValues,
+  chargedToday,
+  localIsoDate,
+  sameBudgetPeriod,
+  validateBudgetPeriod,
+  type BudgetPeriodValues,
   DIETARY_OPTIONS,
   EMPTY_PREFERENCES,
   HALAL_FRIENDLY_NOTE,
@@ -22,6 +29,7 @@ import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Switch, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { AvoidancePicker } from "../components/AvoidancePicker";
+import { BudgetPeriodFields, BudgetSuggestion } from "../components/BudgetPeriodFields";
 import { ChoiceChip, ChoiceGroup, ChoiceList } from "../components/Choice";
 import { Helper, PrimaryButton } from "../components/FormFields";
 import { Icon } from "../components/Icon";
@@ -44,6 +52,13 @@ const GOAL_LABELS: Record<GoalFieldName, [label: string, unit: string]> = {
 // The Profile tab: ProfilePage on the web. It edits the Dining Dollars balance and daily target
 // (PATCH /api/profile), the daily nutrition targets (PUT /api/goals) and the preferences the recommendations use (PUT /api/preferences:
 // priorities, dietary choices, allergens, avoided foods, budget alerts, theme), plus Log out.
+// Today's meal logs (from local midnight), for the suggested daily budget.
+function loadTodaysLogs() {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  return api.fetchMealLogs(midnight.toISOString());
+}
+
 export function ProfileScreen({
   profile,
   refreshKey = 0,
@@ -71,6 +86,13 @@ export function ProfileScreen({
   const [goalEdits, setGoalEdits] = useState<Partial<GoalValues>>({});
   const loadedGoals = goalValues(savedGoals.data);
   const goals: GoalValues = { ...loadedGoals, ...goalEdits };
+  // The Dining Dollars period: the saved term id and the student's own dates.
+  const [periodEdits, setPeriodEdits] = useState<BudgetPeriodValues | null>(null);
+  const loadedPeriod = budgetPeriodValues(current.data ?? profile);
+  const period = periodEdits ?? loadedPeriod;
+  const [periodErrorField, setPeriodErrorField] = useState<"term" | "start" | "end" | null>(null);
+  // Only for the suggestion: Dining Dollars charged today are added back (0 if this fails).
+  const todaysLogs = useLoad(loadTodaysLogs, true, refreshKey);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -96,8 +118,10 @@ export function ProfileScreen({
     });
 
   async function handleSave() {
+    if (saving) return;
     setError("");
     setNotice("");
+    setPeriodErrorField(null);
     const moneyError = validateProfileMoney(balance, target, loadedMoney);
     if (moneyError) {
       setError(moneyError);
@@ -109,18 +133,29 @@ export function ProfileScreen({
       return;
     }
 
-    const money = changedMoney(loadedMoney, { balance, target });
+    const periodChanged = !sameBudgetPeriod(loadedPeriod, period);
+    const periodIssue = periodChanged ? validateBudgetPeriod(period) : null;
+    if (periodIssue) {
+      setPeriodErrorField(periodIssue.field);
+      setError(periodIssue.message);
+      return;
+    }
+    const profileChanges = {
+      ...changedMoney(loadedMoney, { balance, target }),
+      ...(periodChanged ? budgetPeriodInput(period) : {}),
+    };
     const goalChanges = changedGoals(loadedGoals, goals);
     setSaving(true);
     try {
       await Promise.all([
-        Object.keys(money).length > 0 ? api.updateProfile(money) : null,
+        Object.keys(profileChanges).length > 0 ? api.updateProfile(profileChanges) : null,
         Object.keys(goalChanges).length > 0 ? api.saveGoals(goalChanges) : null,
         api.updatePreferences(preferences),
       ]);
       await Promise.all([current.reload(), savedGoals.reload()]);
       setMoneyEdits({});
       setGoalEdits({});
+      setPeriodEdits(null);
       setNotice("Preferences saved.");
       onProfileChanged();
     } catch (err) {
@@ -161,6 +196,14 @@ export function ProfileScreen({
         <Helper tone="muted">Loading preferences…</Helper>
       ) : (
         <View style={styles.form}>
+          <BudgetPeriodFields
+            variant="profile"
+            values={period}
+            onChange={setPeriodEdits}
+            today={localIsoDate(new Date())}
+            invalidField={periodErrorField}
+          />
+
           <View style={styles.metrics}>
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>Balance</Text>
@@ -189,6 +232,15 @@ export function ProfileScreen({
               </View>
             </View>
           </View>
+
+          <BudgetSuggestion
+            values={period}
+            balance={balance}
+            target={target}
+            onUseSuggestion={setTarget}
+            today={localIsoDate(new Date())}
+            spentToday={chargedToday(todaysLogs.data ?? [])}
+          />
 
           <ChoiceGroup title="Nutrition targets">
             <View style={styles.goalGrid}>

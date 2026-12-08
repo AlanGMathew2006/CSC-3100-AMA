@@ -331,6 +331,31 @@ revoke execute on function public.complete_onboarding(numeric, numeric, integer,
 grant execute on function public.complete_onboarding(numeric, numeric, integer, integer, integer, integer)
   to authenticated;
 
+-- The Dining Dollars period (see migrations/20261208000000_budget_period.sql): a term id or
+-- "custom" plus the student's saved dates, all optional. Onboarding saves it with the rest.
+alter table public.profiles
+  add column if not exists budget_term_id text,
+  add column if not exists budget_start_date date,
+  add column if not exists budget_end_date date;
+
+alter table public.profiles drop constraint if exists profiles_budget_period_check;
+alter table public.profiles add constraint profiles_budget_period_check check (
+  (budget_term_id is null and budget_start_date is null and budget_end_date is null)
+  or (
+    -- Spelled out: a CHECK passes when it comes out NULL, so a partial period would slip through.
+    budget_term_id is not null and budget_start_date is not null and budget_end_date is not null
+    and budget_term_id ~ '^[a-z0-9-]{1,40}$'
+    and budget_start_date between date '2025-01-01' and date '2035-12-31'
+    and budget_end_date between date '2025-01-01' and date '2035-12-31'
+    and budget_start_date <= budget_end_date
+    and budget_end_date - budget_start_date <= 366
+  )
+);
+
+drop function if exists public.complete_onboarding_with_preferences(
+  numeric, numeric, integer, integer, integer, integer, text[], text[], uuid[]
+);
+
 create or replace function public.complete_onboarding_with_preferences(
   p_dining_dollars_balance numeric,
   p_daily_spending_target numeric,
@@ -340,7 +365,10 @@ create or replace function public.complete_onboarding_with_preferences(
   p_fat_g integer,
   p_nutrition_priorities text[],
   p_dietary_restrictions text[],
-  p_preferred_location_ids uuid[]
+  p_preferred_location_ids uuid[],
+  p_budget_term_id text default null,
+  p_budget_start_date date default null,
+  p_budget_end_date date default null
 )
 returns void
 language plpgsql
@@ -363,6 +391,13 @@ begin
     p_fat_g
   );
 
+  -- Only the caller's own profile; the check constraint rejects a bad or partial period.
+  update public.profiles set
+    budget_term_id = p_budget_term_id,
+    budget_start_date = p_budget_start_date,
+    budget_end_date = p_budget_end_date
+  where id = v_user_id;
+
   insert into public.user_preferences (
     user_id,
     nutrition_priorities,
@@ -383,10 +418,10 @@ end;
 $$;
 
 revoke execute on function public.complete_onboarding_with_preferences(
-  numeric, numeric, integer, integer, integer, integer, text[], text[], uuid[]
+  numeric, numeric, integer, integer, integer, integer, text[], text[], uuid[], text, date, date
 ) from public, anon;
 grant execute on function public.complete_onboarding_with_preferences(
-  numeric, numeric, integer, integer, integer, integer, text[], text[], uuid[]
+  numeric, numeric, integer, integer, integer, integer, text[], text[], uuid[], text, date, date
 ) to authenticated;
 
 -- ============ Dining Dollar charges and refunds for meal logs ============

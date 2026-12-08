@@ -14,6 +14,7 @@ vi.mock("../../auth/AuthProvider", () => ({
 const mocked = vi.mocked(api);
 
 beforeEach(() => {
+  mocked.fetchMealLogs.mockResolvedValue([]);
   document.documentElement.dataset.theme = "dark";
 });
 

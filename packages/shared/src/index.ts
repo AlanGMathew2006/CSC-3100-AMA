@@ -25,6 +25,10 @@ export interface OnboardingInput {
   nutrition_priorities?: string[];
   dietary_restrictions?: string[];
   preferred_location_ids?: string[];
+  // Optional Dining Dollars period (see budget-period.ts); all three or none.
+  budget_term_id?: string | null;
+  budget_start_date?: string | null;
+  budget_end_date?: string | null;
 }
 
 // ---------- Menu (GET /api/menu) ----------
@@ -106,9 +110,15 @@ export interface Profile {
   dining_dollars_balance: number;
   daily_spending_target: number | null;
   onboarding_completed: boolean;
+  // The student's Dining Dollars period: a term id (or "custom") and the dates they saved, as
+  // "YYYY-MM-DD". Null until chosen.
+  budget_term_id?: string | null;
+  budget_start_date?: string | null;
+  budget_end_date?: string | null;
 }
 
 export * from "./allergens.js";
+export * from "./budget-period.js";
 export * from "./api-client.js";
 export * from "./avoidance.js";
 export * from "./dashboard.js";
