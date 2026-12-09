@@ -77,14 +77,22 @@ describe("NotificationCenter", () => {
     expect(within(sheet).getAllByRole("listitem")).toHaveLength(1);
   });
 
-  it("opens the related screen from a notification", async () => {
+  it("opens the related screen from a notification: the budget warning goes straight to Dining Dollars", async () => {
     const onNavigate = vi.fn();
     render(<NotificationCenter refreshKey={1} onNavigate={onNavigate} />);
     const sheet = await openSheet();
     await userEvent.click(await within(sheet).findByRole("button", { name: "Review budget settings" }));
-    expect(onNavigate).toHaveBeenCalledWith("profile");
+    expect(onNavigate).toHaveBeenCalledWith("profile", "dollars");
     expect(mocked.updateNotification).toHaveBeenCalledWith("n1", { read: true });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens Explore, with no Profile section, from a meal reminder", async () => {
+    const onNavigate = vi.fn();
+    render(<NotificationCenter refreshKey={1} onNavigate={onNavigate} />);
+    const sheet = await openSheet();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Log a meal" }));
+    expect(onNavigate).toHaveBeenCalledWith("explore", undefined);
   });
 
   it("shows the empty state with the spending-pace status", async () => {

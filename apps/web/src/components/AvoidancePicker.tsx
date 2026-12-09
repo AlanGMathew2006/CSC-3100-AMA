@@ -15,6 +15,9 @@ type AvoidancePickerProps = {
   excludedFoods: string[];
   onAllergensChange: (allergens: string[]) => void;
   onExcludedFoodsChange: (foods: string[]) => void;
+  // Optional: the parent holds the typed text (onboarding adds it when the student moves on).
+  draft?: string;
+  onDraftChange?: (draft: string) => void;
 };
 
 // Allergens and foods to avoid, shared by onboarding and the Profile page.
@@ -24,8 +27,12 @@ export function AvoidancePicker({
   excludedFoods,
   onAllergensChange,
   onExcludedFoodsChange,
+  draft,
+  onDraftChange,
 }: AvoidancePickerProps) {
-  const [food, setFood] = useState("");
+  const [ownDraft, setOwnDraft] = useState("");
+  const food = draft ?? ownDraft;
+  const setFood = onDraftChange ?? setOwnDraft;
 
   const isSelected = (code: string) => isAllergenSelected(allergens, code);
 

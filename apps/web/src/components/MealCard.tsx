@@ -4,6 +4,7 @@ import {
   type OpenStatus,
   formatAmount,
   listedLocation,
+  macroScoreBand,
   macroScoreText,
   mealPrice,
   priceText,
@@ -63,7 +64,9 @@ export function MealCard({
             </span>
           )}
           {macroScore !== undefined && (
-            <span className="meal-label">{macroScoreText(macroScore)}</span>
+            <span className={`macro-pill macro-pill--${macroScoreBand(macroScore)}`}>
+              {macroScoreText(macroScore)}
+            </span>
           )}
           <strong>{item.name}</strong>
         </span>

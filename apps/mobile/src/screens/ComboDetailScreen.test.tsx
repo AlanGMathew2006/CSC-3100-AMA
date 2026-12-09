@@ -26,7 +26,7 @@ const addDisabled = () => screen.getByRole("button", { name: /Add to Today|Addin
 beforeEach(() => {
   mockToast.mockReset();
   mocked.fetchMenu.mockReset().mockResolvedValue(MENU);
-  mocked.logMeal.mockReset().mockResolvedValue({});
+  mocked.logMeal.mockReset().mockResolvedValue({ id: "log-1", name: "Logged meal" });
 });
 
 describe("ComboDetailScreen, build your own", () => {

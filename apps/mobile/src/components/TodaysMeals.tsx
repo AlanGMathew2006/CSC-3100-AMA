@@ -1,22 +1,22 @@
-import { money, removeLogPrompt, type MealLog, type RemoveLogResult } from "@csc-3100-ama/shared";
+import {
+  loggedTotal,
+  logTime,
+  money,
+  removeLogPrompt,
+  TODAYS_MEALS_SHOWN,
+  type MealLog,
+  type RemoveLogResult,
+} from "@csc-3100-ama/shared";
 import { useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { radii, useStyles, type Palette } from "../theme";
-import { Helper, PrimaryButton, SecondaryButton } from "./FormFields";
+import { Helper, LinkText, PrimaryButton, SecondaryButton } from "./FormFields";
 import { Text } from "./Text";
 
-const logDetails = (log: MealLog) =>
-  [
-    log.location_name,
-    log.price ? money(Number(log.price)) : null,
-    log.calories != null ? `${Math.round(Number(log.calories))} kcal` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-// Today's logged meals on the Home tab, each with Remove for a meal added by mistake (TodaysMeals on
-// the web). Remove asks first; while the request is out the buttons are disabled and a second tap
-// is ignored. On success the dialog closes and `onRemoved` gets the message.
+// Today's logged meals on the Home tab (TodaysMeals on the web), newest first, with the count and
+// total in the header, the newest few until "Show all", and Remove for a meal added by mistake.
+// Remove asks first; while the request is out the buttons are disabled and a second tap is
+// ignored. On success the dialog closes and `onRemoved` gets the message.
 export function TodaysMeals({
   logs,
   onRemove,
@@ -28,6 +28,7 @@ export function TodaysMeals({
 }) {
   const styles = useStyles(makeStyles);
   const [pending, setPending] = useState<MealLog | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
@@ -55,21 +56,26 @@ export function TodaysMeals({
   }
 
   const prompt = pending ? removeLogPrompt(pending) : null;
+  const shown = showAll ? logs : logs.slice(0, TODAYS_MEALS_SHOWN);
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        {"Today's meals"}
-      </Text>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {logs.length > 0 ? `Today's meals (${logs.length})` : "Today's meals"}
+        </Text>
+        {logs.length > 0 && <Text style={styles.total}>{money(loggedTotal(logs))}</Text>}
+      </View>
       {logs.length === 0 ? (
         <Text style={styles.empty}>Nothing logged today yet.</Text>
       ) : (
-        logs.map((log) => (
+        shown.map((log) => (
           <View key={log.id} style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.name}>{log.name}</Text>
-              {logDetails(log) ? <Text style={styles.details}>{logDetails(log)}</Text> : null}
-            </View>
+            <Text style={styles.name} numberOfLines={1}>
+              {log.name}
+            </Text>
+            {logTime(log) ? <Text style={styles.details}>{logTime(log)}</Text> : null}
+            {log.price ? <Text style={styles.details}>{money(Number(log.price))}</Text> : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Remove ${log.name}`}
@@ -79,6 +85,12 @@ export function TodaysMeals({
             </Pressable>
           </View>
         ))
+      )}
+      {logs.length > TODAYS_MEALS_SHOWN && (
+        <LinkText
+          label={showAll ? "Show fewer" : `Show all (${logs.length})`}
+          onPress={() => setShowAll(!showAll)}
+        />
       )}
       {pending && prompt && (
         <Modal transparent animationType="fade" visible onRequestClose={close}>
@@ -123,21 +135,21 @@ const makeStyles = (p: Palette) =>
       textTransform: "uppercase",
       color: p.mode === "dark" ? p.muted : p.heading,
     },
+    header: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
+    total: { fontSize: 13, fontWeight: "800", color: p.heading },
     empty: { fontSize: 12, color: p.muted },
     row: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-      paddingVertical: 10,
+      gap: 10,
+      paddingVertical: 8,
       paddingHorizontal: 12,
       borderWidth: 1,
       borderColor: p.border,
       borderRadius: 13,
       backgroundColor: p.surface,
     },
-    rowText: { flex: 1, minWidth: 0, gap: 2 },
-    name: { fontSize: 13, fontWeight: "700", color: p.text },
+    name: { flex: 1, minWidth: 0, fontSize: 13, fontWeight: "700", color: p.text },
     details: { fontSize: 11, color: p.muted },
     remove: { fontSize: 11, fontWeight: "700", color: p.link },
     backdrop: { flex: 1, justifyContent: "center", padding: 16, backgroundColor: "rgba(15, 19, 17, 0.85)" },

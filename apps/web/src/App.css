@@ -521,12 +521,31 @@ button.eye-icon {
   background: #154734;
 }
 
-.avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #d8bca3 0%, #b58a64 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+/* The user's initials in place of a profile photo: gold with dark green letters (about 5:1). */
+.initials-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #c5b783;
+  color: #154734;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.initials-avatar--small {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+
+.initials-avatar--large {
+  width: 48px;
+  height: 48px;
+  font-size: 17px;
 }
 
 .profile-copy {
@@ -877,14 +896,6 @@ button.eye-icon {
   font-weight: 700;
 }
 
-.meal-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-}
-
 .text-link {
   border: 0;
   background: transparent;
@@ -1106,7 +1117,8 @@ button.eye-icon {
   padding: 0 20px 112px;
 }
 
-.app-content > h1 {
+.app-content > h1,
+.profile-section-heading h1 {
   margin: 4px 0 0;
   color: #154734;
   font-size: 20px;
@@ -1128,12 +1140,6 @@ button.eye-icon {
   border-radius: 14px;
   gap: 8px;
   padding-right: 12px;
-}
-
-.avatar {
-  width: 34px;
-  height: 34px;
-  object-fit: cover;
 }
 
 .profile-greeting {
@@ -1565,10 +1571,6 @@ html[data-theme="dark"] {
 
 .bookmark-button--saved .bookmark-icon--filled {
   opacity: 1;
-}
-
-.meal-actions {
-  margin-top: 2px;
 }
 
 .text-link {
@@ -2104,26 +2106,35 @@ html[data-theme="dark"] .meal-reminder-times input[type="time"] {
   list-style: none;
 }
 
-.todays-meals-list li {
+.todays-meals-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 8px;
+}
+
+.todays-meals-total {
+  color: #154734;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.todays-meals-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
   border: 1px solid #c5b783;
   border-radius: 13px;
   background: #fff;
 }
 
-.todays-meals-list li > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .todays-meals-list strong {
+  overflow: hidden;
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .todays-meals-list small {
@@ -2178,6 +2189,22 @@ html[data-theme="dark"] .todays-meals-list li {
   border-color: var(--dark-border);
   background: var(--dark-surface);
   color: var(--dark-text);
+}
+
+html[data-theme="dark"] .todays-meals-total,
+html[data-theme="dark"] .recommend-sort select,
+html[data-theme="dark"] .explore-sort select {
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .recommend-sort select,
+html[data-theme="dark"] .explore-sort select {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+}
+
+html[data-theme="dark"] .recommend-options-count {
+  background: var(--dark-border);
 }
 
 html[data-theme="dark"] .todays-meals h2,
@@ -2642,13 +2669,6 @@ html[data-theme="dark"] .open-badge--unknown {
   background: #fff;
 }
 
-.profile-summary-card img {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
 .profile-summary-card div {
   display: flex;
   flex-direction: column;
@@ -2767,8 +2787,7 @@ html[data-theme="dark"] .open-badge--unknown {
   gap: 3px;
 }
 
-.setting-switch strong,
-.theme-setting > strong {
+.setting-switch strong {
   color: #154734;
   font-size: 13px;
 }
@@ -2779,46 +2798,76 @@ html[data-theme="dark"] .open-badge--unknown {
 }
 
 .setting-switch input {
+  flex: none;
   width: 36px;
   height: 20px;
   accent-color: #154734;
 }
 
-.theme-setting {
-  display: block;
-}
-
-.theme-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.theme-option {
+/* Profile's settings: one list per section, rows touching with a thin line between them. */
+.profile-rows {
   display: flex;
-  min-height: 58px;
   flex-direction: column;
+  border-top: 1px solid #e2dccb;
+}
+
+.profile-row {
+  display: flex;
+  width: 100%;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border: 1px solid #c5b783;
-  border-radius: 12px;
-  background: #fff;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 2px;
+  border: 0;
+  border-bottom: 1px solid #e2dccb;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-rows > .setting-card {
+  padding: 12px 2px;
+  border: 0;
+  border-bottom: 1px solid #e2dccb;
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-row > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.profile-row strong {
+  color: #154734;
+  font-size: 13px;
+}
+
+.profile-row small {
+  overflow: hidden;
   color: #68736d;
   font-size: 11px;
-  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.theme-option img {
-  max-width: 17px;
-  max-height: 17px;
+.profile-row::after {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-top: 2px solid #68736d;
+  border-right: 2px solid #68736d;
+  content: "";
+  transform: rotate(45deg);
 }
 
-.theme-option--active {
-  border-color: #154734;
-  background: #154734;
-  color: #fff;
+.profile-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .profile-legal {
@@ -3021,9 +3070,16 @@ html[data-theme="dark"] .open-badge--unknown {
   font-size: 13px;
 }
 
+/* Onboarding fills the screen so a short step keeps its buttons at the bottom, not mid-page. */
+.page-shell--onboarding {
+  display: flex;
+  flex-direction: column;
+}
+
 .onboarding-content {
-  gap: 20px;
-  padding-top: 42px;
+  flex: 1;
+  gap: 14px;
+  padding-top: 16px;
 }
 
 .auth-content:not(.onboarding-content) {
@@ -3032,15 +3088,9 @@ html[data-theme="dark"] .open-badge--unknown {
 
 .onboarding-form {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 16px;
-}
-
-.onboarding-form > .section-header {
-  margin: 0;
-  color: #68736d;
-  font-size: 12px;
-  letter-spacing: 0;
+  gap: 14px;
 }
 
 .onboarding-form .field-group {
@@ -3067,26 +3117,146 @@ html[data-theme="dark"] .open-badge--unknown {
   text-transform: none;
 }
 
-.goals-details {
-  padding: 10px 12px;
+.onboarding-form .primary-button {
+  min-height: 56px;
+}
+
+.onboarding-welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.onboarding-welcome .primary-button {
+  margin-top: auto;
+}
+
+.onboarding-welcome-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.onboarding-step-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.onboarding-step-count {
+  margin: 0;
+  color: #68736d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.onboarding-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ded8c7;
+}
+
+.onboarding-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #154734;
+}
+
+.onboarding-step-header h2 {
+  margin: 2px 0 0;
+  color: #154734;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.onboarding-step-intro {
+  margin: 0;
+  color: #68736d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.onboarding-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.onboarding-nav .primary-button {
+  flex: 1;
+  width: auto;
+}
+
+/* Back and Next: equal 56px circles with arrows. */
+.step-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid #154734;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+.step-button:hover {
+  transform: translateY(-1px);
+}
+
+.step-button--back {
+  background: transparent;
+  color: #154734;
+}
+
+.step-button--next {
+  background: #154734;
+  color: #f5f3ed;
+}
+
+.onboarding-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-review li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid #ded8c7;
   border-radius: 12px;
   background: #fff;
 }
 
-.goals-details summary {
+.onboarding-review strong {
   color: #154734;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
 }
 
-.goals-details .metric-input-grid {
-  margin-top: 12px;
+.onboarding-review p {
+  margin: 4px 0 0;
+  color: #24302b;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
-.onboarding-form .primary-button {
-  min-height: 52px;
+.onboarding-review .link-button {
+  min-height: 44px;
+  min-width: 44px;
+  color: #154734;
+  text-decoration: underline;
 }
 
 @media (min-width: 768px) {
@@ -3185,6 +3355,7 @@ html[data-theme="dark"] .profile-content {
 }
 
 html[data-theme="dark"] .app-content > h1,
+html[data-theme="dark"] .profile-section-heading h1,
 html[data-theme="dark"] .section-header,
 html[data-theme="dark"] .profile-summary-card strong,
 html[data-theme="dark"] .meal-card-heading strong,
@@ -3200,7 +3371,7 @@ html[data-theme="dark"] .recent-choice-list b,
 html[data-theme="dark"] .insight-heading,
 html[data-theme="dark"] .insight-meter,
 html[data-theme="dark"] .setting-switch strong,
-html[data-theme="dark"] .theme-setting > strong {
+html[data-theme="dark"] .profile-row strong {
   color: var(--dark-text);
 }
 
@@ -3221,6 +3392,45 @@ html[data-theme="dark"] .filter-select-wrap select {
   background: var(--dark-surface);
   color: var(--dark-text);
   box-shadow: none;
+}
+
+/* Back follows .secondary-button in dark mode; Next keeps the primary green. */
+html[data-theme="dark"] .step-button--back {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .onboarding-review li {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+}
+
+html[data-theme="dark"] .onboarding-step-header h2,
+html[data-theme="dark"] .onboarding-review strong,
+html[data-theme="dark"] .onboarding-review .link-button {
+  color: var(--dark-green-bright);
+}
+
+html[data-theme="dark"] .onboarding-review p {
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .onboarding-step-count,
+html[data-theme="dark"] .onboarding-step-intro {
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .onboarding-progress {
+  background: var(--dark-track);
+}
+
+html[data-theme="dark"] .onboarding-progress span {
+  background: var(--dark-green-bright);
+}
+
+html[data-theme="dark"] .initials-avatar {
+  background: var(--dark-gold);
 }
 
 html[data-theme="dark"] .profile-pill,
@@ -3249,7 +3459,6 @@ html[data-theme="dark"] .alert-button img {
 
 html[data-theme="dark"] .toggle-pill,
 html[data-theme="dark"] .choice-chip,
-html[data-theme="dark"] .theme-option,
 html[data-theme="dark"] .secondary-button,
 html[data-theme="dark"] .detail-bookmark {
   border-color: var(--dark-border);
@@ -3264,7 +3473,6 @@ html[data-theme="dark"] .toggle-option {
 
 html[data-theme="dark"] .toggle-option--active,
 html[data-theme="dark"] .choice-chip--selected,
-html[data-theme="dark"] .theme-option--active,
 html[data-theme="dark"] .action-button {
   border-color: var(--dark-green);
   background: var(--dark-green);
@@ -3290,6 +3498,7 @@ html[data-theme="dark"] .profile-metrics label,
 html[data-theme="dark"] .choice-group legend,
 html[data-theme="dark"] .profile-setting-section h2,
 html[data-theme="dark"] .setting-switch small,
+html[data-theme="dark"] .profile-row small,
 html[data-theme="dark"] .profile-legal a,
 html[data-theme="dark"] .recent-choice-list span,
 html[data-theme="dark"] .insight-card p,
@@ -3414,7 +3623,6 @@ html[data-theme="dark"] .profile-metrics label {
 }
 
 html[data-theme="dark"] .explore-search img,
-html[data-theme="dark"] .theme-option img,
 html[data-theme="dark"] .back-button img,
 html[data-theme="dark"] .detail-bookmark--hero img,
 html[data-theme="dark"] .meal-card-meta img {
@@ -3424,10 +3632,6 @@ html[data-theme="dark"] .meal-card-meta img {
 /* The back button image has its own circle, so brightness(0) would hide the chevron in it. */
 html[data-theme="dark"] .back-button img {
   filter: grayscale(1) invert(0.9);
-}
-
-html[data-theme="dark"] .theme-option--active img {
-  filter: brightness(0) invert(1);
 }
 
 html[data-theme="dark"] .detail-bookmark--hero.bookmark-button--saved img {
@@ -3648,10 +3852,117 @@ html[data-theme="dark"] .empty-card .link-button {
   text-align: right;
 }
 
-/* Lines under a "Best options" card. */
-.recommend-options > div {
-  display: grid;
-  gap: 6px;
+/* Home's "More options": cards about 80% wide so the next one peeks in, snapping into place. */
+.recommend-options-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recommend-options-count {
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ece6d3;
+  letter-spacing: 0;
+}
+
+.recommend-sort select,
+.explore-sort select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #c5b783;
+  border-radius: 10px;
+  background: #fff;
+  color: #154734;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recommend-options-row {
+  display: flex;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 2px 20px 6px;
+  overflow-x: auto;
+  scroll-padding: 0 20px;
+  scroll-snap-type: x mandatory;
+}
+
+.recommend-option {
+  display: flex;
+  flex: 0 0 80%;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+
+.recommend-option .meal-card {
+  flex: 1;
+}
+
+/* A thin line between the top pick and More options. */
+.recommend-options {
+  padding-top: 16px;
+  border-top: 1px solid #d9d2bd;
+}
+
+/* Macro Match on a meal card: a pill colored by how well the meal fits (macroScoreBand). */
+.macro-pill {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.macro-pill--high {
+  background: #154734;
+  color: #fff;
+}
+
+.macro-pill--mid {
+  background: #fbe7b5;
+  color: #6b4400;
+}
+
+.macro-pill--low {
+  background: #ebe8e0;
+  color: #4f4c45;
+}
+
+html[data-theme="dark"] .recommend-options {
+  border-top-color: var(--dark-border);
+}
+
+html[data-theme="dark"] .macro-pill--high {
+  background: var(--dark-green-bright);
+  color: var(--dark-bg);
+}
+
+html[data-theme="dark"] .macro-pill--mid {
+  background: var(--dark-gold);
+  color: var(--dark-bg);
+}
+
+html[data-theme="dark"] .macro-pill--low {
+  background: var(--dark-raised);
+  color: var(--dark-muted);
+}
+
+.toast-action {
+  flex: none;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: #c5b783;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Card titles get two lines before they're cut off, so names like "The Original Orange Chicken" fit. */
@@ -3675,4 +3986,96 @@ html[data-theme="dark"] .empty-card .link-button {
   padding: 0 12px;
   border: 1px solid #c5b783;
   border-radius: 11px;
+}
+
+html[data-theme="dark"] .profile-rows,
+html[data-theme="dark"] .profile-row,
+html[data-theme="dark"] .profile-rows > .setting-card {
+  border-color: var(--dark-border);
+  background: transparent;
+}
+
+/* Explore: Meals | Locations tabs (the Daily/Weekly pill's look), sort, filters panel. */
+.explore-tabs {
+  width: 100%;
+}
+
+.explore-tabs .toggle-option {
+  flex: 1;
+}
+
+.explore-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.explore-filters {
+  align-items: center;
+}
+
+.explore-sort select {
+  min-height: 34px;
+}
+
+.explore-filter-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #c5b783;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.explore-filter-panel .filter-select-wrap {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.explore-filter-panel .filter-select-wrap > span {
+  color: #154734;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.explore-filter-panel .link-button {
+  justify-self: start;
+}
+
+.explore-count {
+  margin: 0;
+  color: #68736d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.explore-location-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #e2dccb;
+}
+
+.explore-location-list .open-badge,
+.location-heading .open-badge {
+  margin-left: auto;
+}
+
+html[data-theme="dark"] .explore-filter-panel {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+}
+
+html[data-theme="dark"] .explore-filter-panel .filter-select-wrap > span {
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .explore-count {
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .explore-location-list {
+  border-color: var(--dark-border);
 }

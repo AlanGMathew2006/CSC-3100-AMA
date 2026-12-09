@@ -1,16 +1,23 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import { MEAL_TARGETS, MENU, deluxeMeal, sandwich, subwaySub } from "../../test/fixtures";
+import { MEAL_TARGETS, MENU, deluxeMeal, plate, sandwich, subwaySub } from "../../test/fixtures";
 import { MenuPage } from "./MenuPage";
+import { EXPLORE_START } from "./exploreView";
 
 vi.mock("../../lib/api");
 const mocked = vi.mocked(api);
 
+// Explore with its view kept outside, as App keeps it.
 function renderMenu() {
   const props = { onNavigate: vi.fn(), onSelectMeal: vi.fn(), onSelectCombo: vi.fn(), onToast: vi.fn() };
-  render(<MenuPage {...props} />);
+  function Explore() {
+    const [view, setView] = useState(EXPLORE_START);
+    return <MenuPage view={view} onViewChange={setView} {...props} />;
+  }
+  render(<Explore />);
   return props;
 }
 
@@ -21,7 +28,7 @@ beforeEach(() => {
   mocked.fetchMenu.mockResolvedValue(MENU);
   mocked.fetchSavedMeals.mockResolvedValue([]);
   mocked.fetchMealTargets.mockResolvedValue(MEAL_TARGETS);
-  mocked.logMeal.mockResolvedValue({});
+  mocked.logMeal.mockResolvedValue({ id: "log-1", name: "Logged meal" });
 });
 
 describe("MenuPage quick add", () => {
@@ -74,21 +81,123 @@ describe("MenuPage quick add", () => {
     expect(mystery.queryByText(/—/)).toBeNull();
   });
 
-  it("opens a combo from Combos & Meals", async () => {
+  it("shows combos only while searching or filtering by location, and opens one", async () => {
     const props = renderMenu();
-    await userEvent.click(await screen.findByRole("button", { name: /Chick-fil-A Deluxe Sandwich Meal/ }));
+    await card(sandwich.name);
+    expect(screen.queryByRole("heading", { name: "Plates & combos" })).toBeNull();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search meals or locations" }), "deluxe");
+    const combos = screen.getByRole("region", { name: "Plates & combos" });
+    expect(within(combos).queryByRole("button", { name: /^Panda Express/ })).toBeNull();
+    await userEvent.click(within(combos).getByRole("button", { name: /Chick-fil-A Deluxe Sandwich Meal/ }));
     expect(props.onSelectCombo).toHaveBeenCalledWith(deluxeMeal);
   });
 });
 
-describe("MenuPage location filter", () => {
+const openFilters = async () => {
+  await card(sandwich.name);
+  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+};
+const shownMeals = () =>
+  screen.getAllByRole("button", { name: /^Add .* to today$/ }).map((button) => button.getAttribute("aria-label"));
+
+describe("MenuPage sort and filters", () => {
   it("tells apart restaurants that share a campus area", async () => {
     renderMenu();
-    await card(sandwich.name);
-    await userEvent.click(screen.getByRole("button", { name: "Location" }));
-    const names = within(screen.getByRole("combobox")).getAllByRole("option").map((o) => o.textContent);
+    await openFilters();
+    const names = within(screen.getByRole("combobox", { name: "Location" }))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
     expect(names).toContain("Chick-fil-A (1901 Marketplace)");
     expect(names).toContain("Panda Express (1901 Marketplace)");
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("combines filters, counts them, and clears them", async () => {
+    renderMenu();
+    await openFilters();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Location" }), "Chick-fil-A (1901 Marketplace)");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Protein" }), "20g or more");
+    expect(shownMeals()).toEqual([`Add ${sandwich.name} to today`]);
+    expect(screen.getByRole("status").textContent).toBe("1 meal");
+    expect(screen.getByRole("button", { name: "Filters · 2" }).getAttribute("aria-expanded")).toBe("true");
+    // A location filter also lists that location's combos.
+    expect(within(screen.getByRole("region", { name: "Plates & combos" })).getByText(deluxeMeal.name)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+    expect(shownMeals().length).toBe(MENU.items.length);
+  });
+
+  it("sorts apart from the filters, starting with Best match", async () => {
+    renderMenu();
+    await card(sandwich.name);
+    const sort = screen.getByRole("combobox", { name: "Sort meals" }) as HTMLSelectElement;
+    expect(sort.value).toBe("best");
+    expect([...sort.options].map((o) => o.textContent)).toEqual([
+      "Best match",
+      "Lowest price",
+      "Most protein",
+      "Fewest calories",
+      "A–Z",
+    ]);
+    await userEvent.selectOptions(sort, "Most protein");
+    expect(shownMeals()[0]).toBe(`Add ${sandwich.name} to today`);
+    await userEvent.selectOptions(sort, "A–Z");
+    expect(shownMeals()[0]).toBe("Add Broccoli Beef to today");
+  });
+});
+
+describe("MenuPage locations", () => {
+  const openLocations = async () => {
+    const props = renderMenu();
+    await card(sandwich.name);
+    await userEvent.click(screen.getByRole("tab", { name: "Locations" }));
+    return props;
+  };
+
+  it("has Meals and Locations tabs", async () => {
+    renderMenu();
+    await card(sandwich.name);
+    expect(screen.getByRole("tab", { name: "Meals" }).getAttribute("aria-selected")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: "Locations" }));
+    expect(screen.getByRole("tab", { name: "Locations" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel", { name: "Locations" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Sort meals" })).toBeNull();
+  });
+
+  it("lists each location with its status and meal count, narrowed by search", async () => {
+    await openLocations();
+    const rows = () => within(screen.getByRole("tabpanel")).getAllByRole("button").map((row) => row.textContent);
+    expect(rows()).toContain("Panda Express (1901 Marketplace)4 mealsOpen");
+    expect(rows()).toContain("Subway (Kennedy Library)1 mealClosed");
+    await userEvent.type(screen.getByRole("searchbox"), "subway");
+    expect(rows()).toEqual(["Subway (Kennedy Library)1 mealClosed", "Subway (Poly Canyon Village)1 mealOpen"]);
+    await userEvent.type(screen.getByRole("searchbox"), " nowhere");
+    expect(screen.getByText("No locations match “subway nowhere”.")).toBeTruthy();
+  });
+
+  it("opens a location with its combos first, then its items by category", async () => {
+    await openLocations();
+    await userEvent.click(screen.getByRole("button", { name: /^Panda Express \(1901 Marketplace\)/ }));
+    const heading = screen.getByRole("heading", { level: 1, name: "Panda Express (1901 Marketplace)" });
+    expect(document.activeElement).toBe(heading);
+    const sections = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(sections).toEqual(["Plates & combos", "Bases", "Entrees"]);
+    expect(within(screen.getByRole("region", { name: "Plates & combos" })).getByText(plate.name)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to locations" }));
+    expect(screen.getByRole("tab", { name: "Locations" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("adds a meal at this location's price right away, even when it's sold elsewhere too", async () => {
+    const props = await openLocations();
+    await userEvent.click(screen.getByRole("button", { name: /^Subway \(Poly Canyon Village\)/ }));
+    await userEvent.click(screen.getByRole("button", { name: `Add ${subwaySub.name} to today` }));
+    await waitFor(() =>
+      expect(mocked.logMeal).toHaveBeenCalledWith(
+        expect.objectContaining({ meal_id: subwaySub.id, location_id: "loc-sub-pcv", price: 8.49 }),
+      ),
+    );
+    expect(props.onSelectMeal).not.toHaveBeenCalled();
   });
 });

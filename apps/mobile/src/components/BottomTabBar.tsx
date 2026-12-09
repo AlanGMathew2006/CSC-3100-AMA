@@ -1,3 +1,4 @@
+import type { ProfileSectionId } from "@csc-3100-ama/shared";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +15,8 @@ import type { IconName } from "./iconPaths";
 import { Text } from "./Text";
 
 export type AppTab = "Home" | "Explore" | "Saved" | "Profile";
+// Opens a tab; for Profile, optionally straight to one of its sections.
+export type NavigateTo = (tab: AppTab, section?: ProfileSectionId) => void;
 
 const TABS: { name: AppTab; icon: IconName }[] = [
   { name: "Home", icon: "navHome" },

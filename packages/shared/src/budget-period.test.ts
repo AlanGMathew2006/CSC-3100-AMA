@@ -12,6 +12,7 @@ import {
   chooseTerm,
   dayNumber,
   datesEditedFromTerm,
+  formatDateRange,
   formatIsoDate,
   localIsoDate,
   suggestDailyBudget,
@@ -65,6 +66,7 @@ describe("calendar dates", () => {
     assert.equal(localIsoDate(new Date(2027, 0, 1, 0, 5)), "2027-01-01");
     assert.equal(formatIsoDate("2027-01-25"), "Jan 25, 2027");
     assert.equal(formatIsoDate("2026-12-22"), "Dec 22, 2026");
+    assert.equal(formatDateRange("2027-01-25", "2027-05-25"), "Jan 25, 2027 – May 25, 2027");
   });
 });
 

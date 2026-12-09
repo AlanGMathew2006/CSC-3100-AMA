@@ -1,5 +1,6 @@
 import {
   NOTIFICATION_ACTION_LABELS,
+  NOTIFICATION_ACTION_SECTION,
   notificationTime,
   unreadCount,
   type AppNotification,
@@ -9,7 +10,7 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useNotifications } from "../hooks/useNotifications";
 import { radii, useStyles, useTheme, type Palette } from "../theme";
-import type { AppTab } from "./BottomTabBar";
+import type { AppTab, NavigateTo } from "./BottomTabBar";
 import { Helper, LinkText } from "./FormFields";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
@@ -23,7 +24,7 @@ export function NotificationCenter({
   onNavigate,
 }: {
   refreshKey: unknown;
-  onNavigate: (tab: AppTab) => void;
+  onNavigate: NavigateTo;
 }) {
   const styles = useStyles(makeStyles);
   const { palette } = useTheme();
@@ -86,7 +87,7 @@ export function NotificationCenter({
                       onOpen={(action) => {
                         void markRead(notification.id);
                         close();
-                        onNavigate(ACTION_TABS[action]);
+                        onNavigate(ACTION_TABS[action], NOTIFICATION_ACTION_SECTION[action]);
                       }}
                       onRead={() => void markRead(notification.id)}
                       onDismiss={() => void dismiss(notification.id)}

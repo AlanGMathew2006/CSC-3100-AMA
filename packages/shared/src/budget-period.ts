@@ -75,6 +75,9 @@ export function formatIsoDate(text: string): string {
   return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 }
 
+// "Jan 25, 2027 – May 25, 2027"
+export const formatDateRange = (start: string, end: string) => `${formatIsoDate(start)} – ${formatIsoDate(end)}`;
+
 // ---------- The period the student enters ----------
 
 export interface BudgetPeriodValues {
@@ -105,9 +108,11 @@ export const BUDGET_PERIOD_ERRORS = {
 } as const;
 
 // The error to show, or null. Leaving everything blank is fine: the period is optional.
+export type BudgetPeriodField = "term" | "start" | "end";
+
 export function validateBudgetPeriod(
   values: BudgetPeriodValues,
-): { field: "term" | "start" | "end"; message: string } | null {
+): { field: BudgetPeriodField; message: string } | null {
   const start = values.start.trim();
   const end = values.end.trim();
   if (!values.termId && !start && !end) return null;

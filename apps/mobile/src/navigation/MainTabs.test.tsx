@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import * as Notifications from "expo-notifications";
 import { api } from "../lib/api";
 import { DASHBOARD, MEAL_TARGETS, MENU, PREFERENCES, PROFILE, RECOMMENDATIONS } from "../test/fixtures";
 import { MainTabs } from "./MainTabs";
@@ -61,5 +62,32 @@ describe("MainTabs", () => {
     expect(await screen.findByText("Meal Details")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Meal Details" }));
     expect(await screen.findByText("Explore Meals")).toBeTruthy();
+  });
+
+  const openPandaLocation = async () => {
+    await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+    await screen.findByText("Chick-fil-A Deluxe Sandwich");
+    await fireEvent.press(screen.getByRole("tab", { name: "Locations" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Panda Express (1901 Marketplace), 4 meals" }));
+    expect(await screen.findByText("Plates & combos")).toBeTruthy();
+  };
+
+  it("opens a location from Explore's Locations tab and goes back", async () => {
+    await render(<MainTabs profile={PROFILE} onProfileChanged={jest.fn()} />);
+    await openPandaLocation();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to locations" }));
+    expect(await screen.findByText("Explore Meals")).toBeTruthy();
+  });
+
+  it("opens Explore's first screen when a meal reminder is tapped, even from a location page", async () => {
+    const { rerender } = await render(<MainTabs profile={PROFILE} onProfileChanged={jest.fn()} />);
+    await openPandaLocation();
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue({
+      notification: { request: { content: { data: { tab: "Explore" } } } },
+    } as unknown as Notifications.NotificationResponse);
+    await rerender(<MainTabs profile={PROFILE} onProfileChanged={jest.fn()} />);
+    expect(await screen.findByText("Explore Meals")).toBeTruthy();
+    expect(screen.queryByText("Plates & combos")).toBeNull();
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(null);
   });
 });

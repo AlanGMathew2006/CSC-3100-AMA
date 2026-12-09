@@ -88,7 +88,7 @@ export function createApiClient(deps: ApiDeps) {
     fetchDashboard: () => request<DashboardData>(`/api/dashboard${dashboardQuery()}`),
     fetchMealLogs: (from?: string) =>
       request<MealLog[]>(`/api/meal-logs${from ? `?${new URLSearchParams({ from })}` : ""}`),
-    logMeal: (meal: MealLogInput) => request<unknown>("/api/meal-logs", json("POST", meal)),
+    logMeal: (meal: MealLogInput) => request<MealLog>("/api/meal-logs", json("POST", meal)),
     // Removes one of today's logs and refunds the Dining Dollars it charged (see removeMealLog).
     deleteMealLog: (logId: string) =>
       request<{ refunded: number }>(`/api/meal-logs/${encodeURIComponent(logId)}`, { method: "DELETE" }),

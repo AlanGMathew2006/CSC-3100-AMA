@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { api } from "../lib/api";
 import { PREFERENCES, PROFILE } from "../test/fixtures";
-import { ThemeProvider } from "../theme";
+import { finishOnboarding, nextStep, startOnboarding } from "../test/onboarding";
+import { openSection, renderProfile as renderList, saveSection } from "../test/profile";
 import { OnboardingScreen } from "./OnboardingScreen";
-import { ProfileScreen } from "./ProfileScreen";
 
 // The API layer is mocked; no network, no Supabase.
 jest.mock("../lib/api", () => ({
@@ -69,13 +69,12 @@ const chooseTerm = async (label: string) => {
   await fireEvent.press(screen.getByRole("menuitem", { name: label }));
 };
 
-async function renderProfile() {
-  await render(
-    <ThemeProvider>
-      <ProfileScreen profile={PROFILE} onProfileChanged={jest.fn()} />
-    </ThemeProvider>,
-  );
+// Opens Profile's Dining Dollars section.
+async function renderProfile(props = {}) {
+  const view = await renderList(props);
+  await openSection("Dining Dollars");
   await screen.findByRole("button", { name: "Term" });
+  return view;
 }
 
 describe("ProfileScreen Dining Dollars period", () => {
@@ -90,7 +89,7 @@ describe("ProfileScreen Dining Dollars period", () => {
 
     await fireEvent.press(screen.getByRole("link", { name: "Use $5.00 as my daily target" }));
     expect(screen.getByLabelText("Daily Target").props.value).toBe("5.00");
-    await fireEvent.press(screen.getByRole("button", { name: "Save preferences" }));
+    await saveSection();
     await waitFor(() => expect(mocked.updateProfile).toHaveBeenCalledWith({ daily_spending_target: 5, ...SPRING }));
   });
 
@@ -120,8 +119,8 @@ describe("ProfileScreen Dining Dollars period", () => {
     expect(screen.getByText(/Replace your dates \(Jan 25, 2027 – May 14, 2027\)/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Keep my dates" }));
     expect(screen.getByLabelText("End date").props.value).toBe("2027-05-14");
-    await fireEvent.press(screen.getByRole("button", { name: "Save preferences" }));
-    await waitFor(() => expect(mocked.updatePreferences).toHaveBeenCalled());
+    // Nothing changed, so there's nothing to save.
+    expect(screen.getByRole("button", { name: "Save" }).props.accessibilityState.disabled).toBe(true);
     expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
 
@@ -129,7 +128,7 @@ describe("ProfileScreen Dining Dollars period", () => {
     await renderProfile();
     await fireEvent.changeText(screen.getByLabelText("Start date"), "2027-05-01");
     await fireEvent.changeText(screen.getByLabelText("End date"), "2027-04-01");
-    await fireEvent.press(screen.getByRole("button", { name: "Save preferences" }));
+    await saveSection();
     expect(await screen.findByText("The start date must be on or before the end date.")).toBeTruthy();
     expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
@@ -149,22 +148,34 @@ describe("ProfileScreen Dining Dollars period", () => {
       mocked.fetchProfile.mockResolvedValue({ ...PROFILE, dining_dollars_balance: balance, ...SPRING });
       mocked.fetchMealLogs.mockResolvedValue(logs);
     };
-    const profile = (refreshKey: number) => (
-      <ThemeProvider>
-        <ProfileScreen profile={PROFILE} onProfileChanged={jest.fn()} refreshKey={refreshKey} />
-      </ThemeProvider>
-    );
     show(290, [bowl]);
-    await render(profile(0));
+    // The Dining Dollars section stays open, with no edits, while the tab is left and refocused.
+    const { rerender } = await renderProfile({ refreshKey: 0 });
     expect(await screen.findByText("Suggested daily budget: $10.00")).toBeTruthy();
 
     show(290, []); // deleted without a refund (balance typed since the meal)
-    await screen.rerender(profile(1));
+    await rerender({ refreshKey: 1 });
     expect(await screen.findByText("Suggested daily budget: $9.66")).toBeTruthy();
 
     show(300, []); // deleted and refunded: back to before the meal
-    await screen.rerender(profile(2));
+    await rerender({ refreshKey: 2 });
     expect(await screen.findByText("Suggested daily budget: $10.00")).toBeTruthy();
+    expect(screen.getByLabelText("Balance").props.value).toBe("300");
+  });
+
+  it("an edit made before the tab was left saves only that field, not the balance loaded before a meal was logged", async () => {
+    mocked.updateProfile.mockImplementation(async (fields) => ({ ...PROFILE, ...fields }) as never);
+    const { rerender } = await renderProfile({ refreshKey: 0 });
+    await fireEvent.changeText(screen.getByLabelText("Daily Target"), "30");
+
+    // A meal logged on Home took the balance from $605 to $595.
+    mocked.fetchProfile.mockResolvedValue({ ...PROFILE, dining_dollars_balance: 595, daily_spending_target: 25 });
+    await rerender({ refreshKey: 1 });
+    await waitFor(() => expect(mocked.fetchProfile).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText("Daily Target").props.value).toBe("30");
+
+    await saveSection();
+    await waitFor(() => expect(mocked.updateProfile).toHaveBeenCalledWith({ daily_spending_target: 30 }));
   });
 
   it("shows the ended state after the term", async () => {
@@ -180,11 +191,13 @@ describe("OnboardingScreen Dining Dollars period", () => {
   it("saves the chosen term with the plan", async () => {
     const onComplete = jest.fn();
     await render(<OnboardingScreen onComplete={onComplete} />);
-    await fireEvent.changeText(screen.getByLabelText("Dining Dollar Balance"), "605");
-    await fireEvent.changeText(screen.getByLabelText("Daily Spending Target"), "25");
+    await startOnboarding();
     await chooseTerm("Spring 2027");
+    await fireEvent.changeText(screen.getByLabelText("Dining Dollar Balance"), "605");
+    await nextStep();
+    await fireEvent.changeText(screen.getByLabelText("Daily Spending Target"), "25");
     expect(screen.getByText("Suggested daily budget: $5.00")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "See my recommendations" }));
+    await finishOnboarding();
     await waitFor(() => expect(onComplete).toHaveBeenCalled());
     expect(mocked.completeOnboarding).toHaveBeenCalledWith(expect.objectContaining(SPRING));
   });

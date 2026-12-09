@@ -9,10 +9,11 @@ export function useDashboard(refreshKey = 0) {
   const dashboard = useLoad(api.fetchDashboard, true, refreshKey);
   const log = useLogMeal();
 
-  async function addMeal(meal: MealLogInput): Promise<boolean> {
-    if (!(await log.addMeal(meal))) return false;
-    await dashboard.reload();
-    return true;
+  // The saved log (for Undo), or null when it failed.
+  async function addMeal(meal: MealLogInput): Promise<MealLog | null> {
+    const saved = await log.addMeal(meal);
+    if (saved) await dashboard.reload();
+    return saved;
   }
 
   // Removes a log added by mistake, then reloads the totals (also when it was already removed).

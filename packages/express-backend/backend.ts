@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import {
   DINING_TIME_ZONE,
   budgetPeriodProblem,
+  displayNameProblem,
   isValidTimeZone,
   reminderSettingsProblem,
 } from "@csc-3100-ama/shared";
@@ -124,6 +125,22 @@ const validate =
     next();
   };
 
+// The name shown in the app (profile-sections.ts): 1 to 60 characters, saved trimmed.
+const validateDisplayName: RequestHandler = (req, res, next) => {
+  const record = (req.body ?? {}) as Record<string, unknown>;
+  if (record.display_name === undefined) {
+    next();
+    return;
+  }
+  const problem = displayNameProblem(record.display_name);
+  if (problem) {
+    res.status(400).json({ error: problem });
+    return;
+  }
+  record.display_name = (record.display_name as string).trim();
+  next();
+};
+
 // The Dining Dollars period fields: all three or none, real dates in order (budget-period.ts).
 const validateBudgetPeriod: RequestHandler = (req, res, next) => {
   const problem = budgetPeriodProblem(req.body);
@@ -206,6 +223,7 @@ app.get("/api/profile", handle((req) => svc.getProfile(req.db, req.userId)));
 app.patch(
   "/api/profile",
   validate(PROFILE_KEYS),
+  validateDisplayName,
   validateBudgetPeriod,
   handle((req) => svc.updateProfile(req.db, req.userId, req.body)),
 );

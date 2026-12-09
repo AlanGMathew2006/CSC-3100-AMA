@@ -24,6 +24,8 @@ export function AvoidancePicker({
   onExcludedFoodsChange,
   legend = "caps",
   inputHeight = 52,
+  draft,
+  onDraftChange,
 }: {
   allergens: string[];
   excludedFoods: string[];
@@ -32,9 +34,14 @@ export function AvoidancePicker({
   legend?: "caps" | "form";
   // The text field is 42px tall on the onboarding form and 52px on Profile (as on the web).
   inputHeight?: number;
+  // Optional: the parent holds the typed text (onboarding adds it when the student moves on).
+  draft?: string;
+  onDraftChange?: (draft: string) => void;
 }) {
   const styles = useStyles(makeStyles);
-  const [food, setFood] = useState("");
+  const [ownDraft, setOwnDraft] = useState("");
+  const food = draft ?? ownDraft;
+  const setFood = onDraftChange ?? setOwnDraft;
 
   function addFood() {
     const next = addExcludedFood(excludedFoods, food);

@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { addExcludedFood, toggleAllergen } from "./avoidance.js";
+import { EMPTY_BUDGET_PERIOD } from "./budget-period.js";
 import {
   changedGoals,
   DEFAULT_ONBOARDING_VALUES,
   goalValues,
+  ONBOARDING_STEPS,
   onboardingInput,
+  onboardingReview,
+  onboardingStepLabel,
+  onboardingStepProblem,
   validateGoalEdits,
   validateOnboarding,
   validateProfileMoney,
@@ -32,6 +37,100 @@ describe("validateOnboarding", () => {
       field: "protein",
       message: "Enter whole numbers for your nutrition goals.",
     });
+  });
+});
+
+describe("onboardingStepProblem", () => {
+  const spring = { termId: "spring-2027", start: "2027-01-25", end: "2027-05-25" };
+
+  it("numbers the steps, Review included", () => {
+    assert.equal(ONBOARDING_STEPS.length, 6);
+    assert.equal(onboardingStepLabel("budget"), "Step 1 of 6");
+    assert.equal(onboardingStepLabel("review"), "Step 6 of 6");
+  });
+
+  it("blocks the first step on the balance but not on the later daily target", () => {
+    const blank = DEFAULT_ONBOARDING_VALUES;
+    assert.deepEqual(onboardingStepProblem("budget", blank, EMPTY_BUDGET_PERIOD), {
+      kind: "plan",
+      step: "budget",
+      field: "balance",
+      message: "Enter a number of 0 or more in every field.",
+    });
+    assert.equal(onboardingStepProblem("budget", { ...blank, balance: "400" }, EMPTY_BUDGET_PERIOD), null);
+    assert.equal(
+      onboardingStepProblem("spending", { ...blank, balance: "400" }, EMPTY_BUDGET_PERIOD)?.field,
+      "target",
+    );
+  });
+
+  it("checks the Dining Dollars period on the first step, with the same messages", () => {
+    const values = { ...DEFAULT_ONBOARDING_VALUES, balance: "400" };
+    assert.deepEqual(onboardingStepProblem("budget", values, { ...EMPTY_BUDGET_PERIOD, start: "2027-02-01" }), {
+      kind: "period",
+      step: "budget",
+      field: "end",
+      message: "Enter both a start and an end date for your Dining Dollars period.",
+    });
+    assert.equal(onboardingStepProblem("budget", values, spring), null);
+  });
+
+  it("asks for whole-number targets on the nutrition step only", () => {
+    const values = { ...good, protein: "99.5" };
+    assert.equal(onboardingStepProblem("spending", values, EMPTY_BUDGET_PERIOD), null);
+    assert.deepEqual(onboardingStepProblem("nutrition", values, EMPTY_BUDGET_PERIOD), {
+      kind: "plan",
+      step: "nutrition",
+      field: "protein",
+      message: "Enter whole numbers for your nutrition goals.",
+    });
+  });
+
+  it("on Review reports the same first problem as the single form, with its step", () => {
+    assert.equal(onboardingStepProblem("review", good, spring), null);
+    const problem = onboardingStepProblem("review", { ...good, target: "" }, { ...spring, end: "" });
+    assert.equal(problem?.step, "spending");
+    assert.equal(problem?.field, "target");
+    assert.equal(onboardingStepProblem("review", good, { ...spring, end: "" })?.step, "budget");
+  });
+});
+
+describe("onboardingReview", () => {
+  const none = { nutritionPriorities: [], dietaryRestrictions: [], preferredLocations: [], allergens: [], excludedFoods: [] };
+
+  it("summarizes each step's answers", () => {
+    const review = onboardingReview(
+      { ...good, balance: "400", target: "25" },
+      { termId: "spring-2027", start: "2027-01-25", end: "2027-05-25" },
+      {
+        nutritionPriorities: ["High protein"],
+        dietaryRestrictions: ["Vegetarian"],
+        preferredLocations: ["loc-1", "gone"],
+        allergens: ["peanut", "tree_nut"],
+        excludedFoods: ["mushroom"],
+      },
+      [{ id: "loc-1", name: "Chick-fil-A (1901 Marketplace)" }],
+    );
+    assert.deepEqual(review, [
+      { step: "budget", title: "Your Dining Dollars", lines: ["Balance: $400.00", "Spring 2027: Jan 25, 2027 – May 25, 2027"] },
+      { step: "spending", title: "Daily spending", lines: ["Daily target: $25.00"] },
+      {
+        step: "nutrition",
+        title: "Nutrition",
+        lines: ["2000 cal, 100 g protein, 250 g carbs, 70 g fat", "Priorities: High protein"],
+      },
+      { step: "avoid", title: "What you avoid", lines: ["Vegetarian, Peanut, Tree nuts, mushroom"] },
+      { step: "locations", title: "Where you eat", lines: ["Chick-fil-A (1901 Marketplace), gone"] },
+    ]);
+  });
+
+  it("says when optional answers were skipped, and labels typed dates as custom", () => {
+    const review = onboardingReview(good, { termId: "", start: "2027-02-01", end: "2027-03-01" }, none, []);
+    assert.deepEqual(review[0]?.lines, ["Balance: $500.00", "Custom dates: Feb 1, 2027 – Mar 1, 2027"]);
+    assert.deepEqual(review[2]?.lines[1], "Priorities: none chosen");
+    assert.deepEqual(review[3]?.lines, ["Nothing to avoid"]);
+    assert.deepEqual(review[4]?.lines, ["No preferred locations"]);
+    assert.deepEqual(onboardingReview(good, EMPTY_BUDGET_PERIOD, none, [])[0]?.lines[1], "No term or dates chosen");
   });
 });
 

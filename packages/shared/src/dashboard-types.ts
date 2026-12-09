@@ -49,6 +49,7 @@ export interface MealLog extends MealLogInput {
 }
 
 export interface ProfileInput {
+  display_name?: string;
   dining_dollars_balance?: number;
   daily_spending_target?: number;
   onboarding_completed?: boolean;

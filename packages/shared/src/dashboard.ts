@@ -17,7 +17,7 @@ export function greeting(hour: number): string {
   return "Good evening";
 }
 
-interface UserLike {
+export interface UserLike {
   email?: string | null;
   user_metadata?: Record<string, unknown> | null;
 }
@@ -34,6 +34,24 @@ export function displayName(profile: Profile | null | undefined, user: UserLike 
     user?.email?.split("@")[0] ||
     "Student"
   );
+}
+
+const nameWords = (name: string) => name.trim().split(/\s+/).filter(Boolean);
+const firstLetter = (word: string) => (Array.from(word)[0] ?? "").toLocaleUpperCase();
+
+// The first word of a name, for the Home greeting ("Good evening, Alan"). Display only: the saved
+// name is unchanged.
+export function firstName(name: string): string {
+  return nameWords(name)[0] ?? "";
+}
+
+// Up to two initials for the avatar circle: the first letters of the first and last words ("AM"),
+// or one letter for a one-word name such as the email fallback.
+export function initials(name: string): string {
+  const words = nameWords(name);
+  if (words.length === 0) return "";
+  const first = firstLetter(words[0] as string);
+  return words.length === 1 ? first : first + firstLetter(words[words.length - 1] as string);
 }
 
 export interface MacroSummaryRow {
@@ -305,6 +323,26 @@ export function recommendationEntries(
     const includes = parts.length > 2 ? `Includes: ${parts.join(" + ")}` : null;
     return item ? [{ rec, item, meal, single: single && Boolean(meal), includes }] : [];
   });
+}
+
+// How Home's "More options" can be ordered. Best overall is the server's ranking (macros, price,
+// today's budget and the student's priorities); the others only reorder on the device.
+export const RECOMMENDATION_SORTS = [
+  { id: "best", label: "Best overall" },
+  { id: "macro", label: "Macro Match" },
+  { id: "price", label: "Lowest price" },
+] as const;
+export type RecommendationSort = (typeof RECOMMENDATION_SORTS)[number]["id"];
+
+// The entries in that order; ties (and unknown Macro Match scores, last) keep the server's order.
+export function sortRecommendations(entries: RecommendationEntry[], sort: RecommendationSort): RecommendationEntry[] {
+  if (sort === "best") return entries;
+  const key = (entry: RecommendationEntry) =>
+    sort === "price" ? entry.rec.total_price : -(entry.rec.macro_match.score ?? -Infinity);
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => key(a.entry) - key(b.entry) || a.index - b.index)
+    .map(({ entry }) => entry);
 }
 
 // "Today's Nutrition" / "This Week's Nutrition".

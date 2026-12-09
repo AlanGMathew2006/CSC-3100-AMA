@@ -2,6 +2,7 @@ import {
   OPEN_LABELS,
   formatAmount,
   listedLocation,
+  macroScoreBand,
   macroScoreText,
   mealPrice,
   priceText,
@@ -84,7 +85,7 @@ export function MealCard({
                 {servingStatus && ` · ${servingStatus}`}
               </Text>
             )}
-            {macroScore !== undefined && <Text style={styles.label}>{macroScoreText(macroScore)}</Text>}
+            {macroScore !== undefined && <MacroPill score={macroScore} />}
             <Text style={styles.title} numberOfLines={2}>
               {item.name}
             </Text>
@@ -125,6 +126,18 @@ export function MealCard({
           <BookmarkIcon saved={saved} size={18} />
         </Pressable>
       )}
+    </View>
+  );
+}
+
+// Macro Match as a pill colored by how well the meal fits (.macro-pill on the web).
+function MacroPill({ score }: { score: number | null }) {
+  const styles = useStyles(makeStyles);
+  const { palette } = useTheme();
+  const colors = palette.macroPill[macroScoreBand(score)];
+  return (
+    <View style={[styles.macroPill, { backgroundColor: colors.bg }]}>
+      <Text style={[styles.macroPillText, { color: colors.text }]}>{macroScoreText(score)}</Text>
     </View>
   );
 }
@@ -189,6 +202,8 @@ const makeStyles = (p: Palette) =>
       borderRadius: 999,
     },
     badgeText: { fontSize: 10, fontWeight: "600" },
+    macroPill: { alignSelf: "flex-start", paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999 },
+    macroPillText: { fontSize: 11, lineHeight: 14, fontWeight: "800" },
     badgeOpen: { backgroundColor: p.mode === "dark" ? p.raised : "#b3e3d5" },
     badgeOpenText: { color: p.mode === "dark" ? "#55c995" : "#154734" },
     badgeClosed: { backgroundColor: p.mode === "dark" ? "#3a1f1f" : "#f3dede" },

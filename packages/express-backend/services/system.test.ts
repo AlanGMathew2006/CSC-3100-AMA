@@ -461,6 +461,43 @@ test("spending: invalid money values are rejected before reaching the database",
   });
 });
 
+test("name: a new display name is saved trimmed, for the signed-in user only", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    const response = await call(baseUrl, "/api/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ display_name: "  Alan Mathew  " }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(tables.profiles[0]?.display_name, "Alan Mathew");
+    assert.equal(tables.profiles[1]?.display_name, undefined);
+    // Money fields sent with it are unchanged.
+    assert.equal(tables.profiles[0]?.dining_dollars_balance, 100);
+  });
+});
+
+test("name: blank, non-text, overlong and control-character names are rejected before the database", async () => {
+  const tables = signedInUserTables();
+  await withServer(memoryDb(tables), async (baseUrl) => {
+    for (const [display_name, error] of [
+      ["   ", "Enter your name."],
+      [42, "Enter your name."],
+      [null, "Enter your name."],
+      ["x".repeat(61), "Keep your name to 60 characters or fewer."],
+      ["Alan\nMathew", "Use letters, numbers, spaces and punctuation in your name."],
+    ] as const) {
+      const response = await call(baseUrl, "/api/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ display_name, daily_spending_target: 5 }),
+      });
+      assert.equal(response.status, 400, JSON.stringify(display_name));
+      assert.deepEqual(response.body, { error });
+    }
+    assert.equal(tables.profiles[0]?.display_name, undefined);
+    assert.equal(tables.profiles[0]?.daily_spending_target, 20);
+  });
+});
+
 test("authorization: profile and goal updates only touch the signed-in user's rows", async () => {
   const tables = signedInUserTables();
   await withServer(memoryDb(tables), async (baseUrl) => {

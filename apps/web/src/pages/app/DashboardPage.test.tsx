@@ -9,6 +9,7 @@ import {
   PREFERENCES,
   RECOMMENDATIONS,
   comboRecommendation,
+  plateRecommendation,
   subRecommendation,
 } from "../../test/fixtures";
 import { DashboardPage } from "./DashboardPage";
@@ -39,7 +40,19 @@ beforeEach(() => {
   mocked.fetchRecommendations.mockResolvedValue(RECOMMENDATIONS);
   mocked.fetchSavedMeals.mockResolvedValue([]);
   mocked.fetchPreferences.mockResolvedValue(PREFERENCES);
-  mocked.logMeal.mockResolvedValue({});
+  mocked.logMeal.mockResolvedValue({ id: "log-1", name: "Logged meal" });
+});
+
+describe("DashboardPage greeting", () => {
+  it("greets by first name next to the initials, with no photo", async () => {
+    renderDashboard();
+    const header = (await screen.findByText("Test")).closest(".profile-pill") as HTMLElement;
+    expect(within(header).queryByText("Test Student")).toBeNull();
+    const avatar = within(header).getByTestId("initials-avatar");
+    expect(avatar.textContent).toBe("TS");
+    expect(avatar.getAttribute("aria-hidden")).toBe("true");
+    expect(header.querySelector("img")).toBeNull();
+  });
 });
 
 describe("DashboardPage recommendations", () => {
@@ -96,12 +109,12 @@ describe("DashboardPage recommendations", () => {
       ),
     ).toBeTruthy();
 
-    const options = screen.getByRole("heading", { name: "Best options for you today" }).closest("section")!;
+    // The other picks are short cards in a row: no explanation, which their detail view shows.
+    const options = screen.getByRole("region", { name: "More options 2" });
     expect(within(options).getByText(/#1 Plate: The Original Orange Chicken \+ Broccoli Beef \+2 more/)).toBeTruthy();
-    expect(within(options).getByText(/Includes: The Original Orange Chicken \+ Broccoli Beef \+ ½ Fried Rice \+ ½ Chow Mein/)).toBeTruthy();
-    expect(
-      within(options).getByText(`Macro Match ${subRecommendation.macro_match.score} · ${subRecommendation.explanation}`),
-    ).toBeTruthy();
+    expect(within(options).getByText(`Macro Match ${subRecommendation.macro_match.score}`)).toBeTruthy();
+    expect(within(options).queryByText(subRecommendation.explanation)).toBeNull();
+    expect(within(options).getByRole("button", { name: "Add 2× Oven-Roasted Turkey to today" })).toBeTruthy();
   });
 
   it("still shows recommendations when the menu fails to load", async () => {
@@ -115,10 +128,17 @@ describe("DashboardPage recommendations", () => {
     expect(props.onSelectRecommendation).toHaveBeenCalledWith(subRecommendation);
   });
 
-  it("adds the hero pick to today at its total price", async () => {
+  it("adds the hero pick to today from its card's +, at its total price", async () => {
     const props = renderDashboard();
-    await userEvent.click(await screen.findByRole("button", { name: "Add to Today" }));
-    await waitFor(() => expect(props.onToast).toHaveBeenCalledWith("Meal added to today"));
+    const hero = (await screen.findByRole("heading", { name: "What should I eat next?" })).closest("section")!;
+    // The card's + and the Macro Match pill replace the big Add to Today and View Meal buttons.
+    expect(screen.queryByRole("button", { name: "Add to Today" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "View Meal" })).toBeNull();
+    expect(within(hero).getByText(/^Macro Match \d+$/).className).toMatch(/^macro-pill macro-pill--(high|mid|low)$/);
+    await userEvent.click(await within(hero).findByRole("button", { name: /^Add Chick-fil-A Deluxe Sandwich Meal.* to today$/ }));
+    await waitFor(() =>
+      expect(props.onToast).toHaveBeenCalledWith("Meal added to today", { label: "Undo", onPress: expect.any(Function) }),
+    );
     expect(mocked.logMeal).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "Chick-fil-A Deluxe Sandwich Meal: Chick-fil-A Deluxe Sandwich + Waffle Potato Fries (Medium) + Sweetened Iced Tea (Medium)",
@@ -127,6 +147,67 @@ describe("DashboardPage recommendations", () => {
         fat_g: undefined,
       }),
     );
+  });
+
+  it("adds an option from its card's +, and every + waits while it's adding", async () => {
+    let finish: (value: { id: string; name: string }) => void = () => {};
+    mocked.logMeal.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderDashboard();
+    const add = await screen.findByRole("button", { name: "Add 2× Oven-Roasted Turkey to today" });
+    await userEvent.click(add);
+    const pluses = screen.getAllByRole("button", { name: /^Add .* to today$/ });
+    expect(pluses).toHaveLength(3);
+    pluses.forEach((button) => expect(button).toHaveProperty("disabled", true));
+    expect(mocked.logMeal).toHaveBeenCalledWith(expect.objectContaining({ name: "2× Oven-Roasted Turkey", price: 16.98 }));
+    finish({ id: "log-1", name: "2× Oven-Roasted Turkey" });
+    await waitFor(() => expect(add).toHaveProperty("disabled", false));
+  });
+
+  it("Undo removes the meal just added, with the same refund as Remove, and reloads the picks", async () => {
+    mocked.logMeal.mockResolvedValue({ id: "log-new", name: "2× Oven-Roasted Turkey", dining_dollars_charged: 16.98 });
+    mocked.deleteMealLog.mockResolvedValue({ refunded: 16.98 });
+    const props = renderDashboard();
+    await userEvent.click(await screen.findByRole("button", { name: "Add 2× Oven-Roasted Turkey to today" }));
+    await waitFor(() => expect(props.onToast).toHaveBeenCalledTimes(1));
+    const [message, action] = props.onToast.mock.calls[0]!;
+    expect(message).toBe("Meal added to today");
+    const recommendationLoads = mocked.fetchRecommendations.mock.calls.length;
+
+    action.onPress();
+    await waitFor(() =>
+      expect(props.onToast).toHaveBeenLastCalledWith("Removed 2× Oven-Roasted Turkey. $16.98 returned to your Dining Dollars."),
+    );
+    expect(mocked.deleteMealLog).toHaveBeenCalledWith("log-new");
+    await waitFor(() => expect(mocked.fetchRecommendations.mock.calls.length).toBe(recommendationLoads + 1));
+  });
+
+  it("says why Undo didn't work and keeps the meal", async () => {
+    mocked.deleteMealLog.mockRejectedValue(new Error("Something went wrong. Please try again."));
+    const props = renderDashboard();
+    await userEvent.click(await screen.findByRole("button", { name: "Add 2× Oven-Roasted Turkey to today" }));
+    await waitFor(() => expect(props.onToast).toHaveBeenCalledTimes(1));
+    props.onToast.mock.calls[0]![1].onPress();
+    await waitFor(() => expect(props.onToast).toHaveBeenLastCalledWith("Something went wrong. Please try again."));
+  });
+
+  it("sorts More options on the page only, Best overall first", async () => {
+    mocked.fetchRecommendations.mockResolvedValue({
+      ...RECOMMENDATIONS,
+      recommendations: [comboRecommendation, subRecommendation, plateRecommendation],
+    });
+    renderDashboard();
+    const options = await screen.findByRole("region", { name: "More options 2" });
+    const order = () =>
+      within(options)
+        .getAllByRole("button", { name: /^Add .* to today$/ })
+        .map((button) => button.getAttribute("aria-label"));
+    const sort = within(options).getByRole("combobox", { name: "Sort more options" });
+    expect((sort as HTMLSelectElement).value).toBe("best");
+    expect(order()[0]).toBe("Add 2× Oven-Roasted Turkey to today");
+
+    await userEvent.selectOptions(sort, "price");
+    expect(order()[0]).toMatch(/^Add #1 Plate/);
+    expect(mocked.fetchRecommendations).toHaveBeenCalledTimes(1);
   });
 
   it("shows 'No goal' instead of a dash for a nutrient without a goal", async () => {
@@ -175,9 +256,9 @@ describe("DashboardPage today's meals", () => {
 
   it("lists today's logs and asks before removing one; Cancel changes nothing", async () => {
     renderDashboard();
-    const list = await screen.findByRole("region", { name: "Today's meals" });
+    const list = await screen.findByRole("region", { name: "Today's meals (1)" });
     expect(within(list).getByText("Burrito Bowl")).toBeTruthy();
-    expect(within(list).getByText("Chipotle · $9.00 · 650 kcal")).toBeTruthy();
+    expect(within(list).getAllByText("$9.00")).toHaveLength(2); // the header total and the row
 
     await userEvent.click(within(list).getByRole("button", { name: "Remove Burrito Bowl" }));
     const dialog = screen.getByRole("alertdialog", { name: "Remove Burrito Bowl?" });
@@ -237,6 +318,23 @@ describe("DashboardPage today's meals", () => {
     await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(props.onToast).toHaveBeenCalledWith("That meal was already removed."));
     expect(mocked.fetchDashboard.mock.calls.length).toBe(loads + 1);
+  });
+
+  it("puts Today's meals after the recommendations, with the newest 3 until Show all", async () => {
+    const log = (n: number) => ({ id: `log-${n}`, name: `Meal ${n}`, price: 2, eaten_at: new Date(2026, 11, 8, 13 - n).toISOString() });
+    mocked.fetchDashboard.mockResolvedValue({ ...DASHBOARD, recent_logs: [1, 2, 3, 4, 5].map(log) });
+    renderDashboard();
+    const list = await screen.findByRole("region", { name: "Today's meals (5)" });
+    const picks = await screen.findByRole("heading", { name: "What should I eat next?" });
+    expect(picks.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(list).getByText("$10.00")).toBeTruthy();
+    expect(within(list).getByText("12:00 PM")).toBeTruthy();
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+
+    await userEvent.click(within(list).getByRole("button", { name: "Show all (5)" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    await userEvent.click(within(list).getByRole("button", { name: "Show fewer" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("says the balance won't change for a log made before charges were recorded", async () => {

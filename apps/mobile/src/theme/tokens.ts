@@ -1,3 +1,4 @@
+import type { MacroScoreBand } from "@csc-3100-ama/shared";
 import type { ViewStyle } from "react-native";
 
 // Colors, spacing, radii and shadows copied from apps/web/src/App.css (final values after the
@@ -81,6 +82,10 @@ export interface Palette {
   // Macro Match status colors
   matchOn: string;
   matchOver: string;
+  // The Macro Match pill on meal cards, by macroScoreBand (.macro-pill--high/mid/low on the web)
+  macroPill: Record<MacroScoreBand, { bg: string; text: string }>;
+  // Thin lines between Profile's rows and above Home's More options
+  divider: string;
   // Goal-fit card
   goalFitBg: string;
   goalFitBorder: string;
@@ -163,6 +168,12 @@ export const light: Palette = {
   actionText: "#ffffff",
   matchOn: "#154734",
   matchOver: "#8a1c1c",
+  macroPill: {
+    high: { bg: "#154734", text: "#ffffff" },
+    mid: { bg: "#fbe7b5", text: "#6b4400" },
+    low: { bg: "#ebe8e0", text: "#4f4c45" },
+  },
+  divider: "#e2dccb",
   goalFitBg: "#b3e3d5",
   goalFitBorder: "transparent",
   goalFitHeading: "#154734",
@@ -243,6 +254,12 @@ export const dark: Palette = {
   actionText: "#f3f6f4",
   matchOn: "#55c995",
   matchOver: "#f0a9a9",
+  macroPill: {
+    high: { bg: "#55c995", text: "#0d1512" },
+    mid: { bg: "#e5b73b", text: "#0d1512" },
+    low: { bg: "#1f3029", text: "#aab8b1" },
+  },
+  divider: "#304139",
   goalFitBg: "#1f3029",
   goalFitBorder: "#304139",
   goalFitHeading: "#e5b73b",

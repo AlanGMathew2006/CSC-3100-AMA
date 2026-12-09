@@ -1,4 +1,4 @@
-import { submitMealLog, type MealLogInput } from "@csc-3100-ama/shared";
+import { submitMealLog, type MealLog, type MealLogInput } from "@csc-3100-ama/shared";
 import { useState } from "react";
 import { api } from "../lib/api";
 
@@ -8,13 +8,14 @@ export function useLogMeal({ onError }: { onError?: (message: string) => void } 
   const [logging, setLogging] = useState(false);
   const [error, setError] = useState("");
 
-  async function addMeal(meal: MealLogInput): Promise<boolean> {
+  // The saved log (for Undo), or null when it failed.
+  async function addMeal(meal: MealLogInput): Promise<MealLog | null> {
     setLogging(true);
-    const failure = await submitMealLog(meal, api.logMeal);
-    setError(failure ?? "");
+    const result = await submitMealLog(meal, api.logMeal);
+    setError(result.ok ? "" : result.error);
     setLogging(false);
-    if (failure) onError?.(failure);
-    return failure === null;
+    if (!result.ok) onError?.(result.error);
+    return result.ok ? result.log : null;
   }
 
   return { logging, error, addMeal };

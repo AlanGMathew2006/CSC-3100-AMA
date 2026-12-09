@@ -11,6 +11,10 @@ import {
   removeLogPrompt,
   removeMealLog,
   submitMealLog,
+  loggedTotal,
+  logTime,
+  quickAddLocation,
+  quickAddedText,
   unpricedLogNote,
 } from "./mealLog.js";
 
@@ -38,6 +42,20 @@ const meal = (overrides: Partial<MenuItem> = {}): MenuItem => ({
   meal_component: null,
   offerings: [offering("pcv", 8.29)],
   ...overrides,
+});
+
+describe("quick add", () => {
+  it("logs right away only where an item is sold at one place", () => {
+    assert.equal(quickAddLocation(meal())?.location_id, "pcv");
+    assert.equal(quickAddLocation(meal({ offerings: [offering("pcv", 8.29), offering("uu", 8.49)] })), null);
+    assert.equal(quickAddLocation(meal({ offerings: [] })), null);
+  });
+  it("says when the price isn't counted", () => {
+    const item = meal();
+    assert.equal(quickAddedText(item, quickAddLocation(item)!), "Added to today");
+    const unpriced = { ...quickAddLocation(item)!, price: null };
+    assert.equal(quickAddedText(item, unpriced), "Added to today. Price unavailable, not counted toward spending.");
+  });
 });
 
 describe("mealLogFromItem", () => {
@@ -165,16 +183,33 @@ describe("comboLog", () => {
 });
 
 describe("submitMealLog", () => {
-  it("returns null when the log is saved", async () => {
+  it("returns the saved log (for Undo) when the log is saved", async () => {
     const sent: unknown[] = [];
-    assert.equal(await submitMealLog({ name: "x" }, async (m) => sent.push(m)), null);
+    const result = await submitMealLog({ name: "x" }, async (m) => {
+      sent.push(m);
+      return { ...m, id: "log-1", dining_dollars_charged: 0 };
+    });
+    assert.deepEqual(result, { ok: true, log: { name: "x", id: "log-1", dining_dollars_charged: 0 } });
     assert.equal(sent.length, 1);
   });
   it("returns the error message when saving fails", async () => {
-    const failure = await submitMealLog({ name: "x" }, async () => {
+    const result = await submitMealLog({ name: "x" }, async () => {
       throw new Error("Can't reach the PolyProvision server. Try again.");
     });
-    assert.equal(failure, "Can't reach the PolyProvision server. Try again.");
+    assert.deepEqual(result, { ok: false, error: "Can't reach the PolyProvision server. Try again." });
+  });
+});
+
+describe("Today's meals helpers", () => {
+  it("totals today's prices, counting a log without one as nothing", () => {
+    assert.equal(loggedTotal([]), 0);
+    assert.equal(loggedTotal([{ id: "1", name: "a", price: 11.3 }, { id: "2", name: "b" }, { id: "3", name: "c", price: 4.25 }]), 15.55);
+  });
+  it("shows the time a meal was logged in the device's time zone, or nothing", () => {
+    const lunch = new Date(2026, 11, 8, 12, 40).toISOString();
+    assert.equal(logTime({ id: "1", name: "a", eaten_at: lunch }), "12:40 PM");
+    assert.equal(logTime({ id: "1", name: "a" }), "");
+    assert.equal(logTime({ id: "1", name: "a", eaten_at: "not a date" }), "");
   });
 });
 

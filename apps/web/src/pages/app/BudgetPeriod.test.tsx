@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import { PREFERENCES, PROFILE } from "../../test/fixtures";
+import { enterMoney, finishOnboarding, nextStep, startOnboarding } from "../../test/onboarding";
+import { openSection, renderProfile as renderList, saveSection as save } from "../../test/profile";
 import { OnboardingPage } from "./OnboardingPage";
-import { ProfilePage } from "./ProfilePage";
 
 // The API layer is mocked; no network, no Supabase. Only Date is faked, to fix "today".
 vi.mock("../../lib/api");
@@ -24,6 +25,7 @@ beforeEach(() => {
   mocked.updatePreferences.mockResolvedValue(PREFERENCES);
   mocked.fetchGoals.mockResolvedValue(null);
   mocked.fetchMealLogs.mockResolvedValue([]);
+  mocked.fetchLocations.mockResolvedValue([]);
   mocked.updateProfile.mockReset().mockResolvedValue(PROFILE);
   mocked.fetchProfile.mockResolvedValue({ ...PROFILE, dining_dollars_balance: 605, daily_spending_target: 25 });
 });
@@ -32,11 +34,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// Opens Profile's Dining Dollars section.
 const renderProfile = async () => {
-  render(<ProfilePage profile={PROFILE} onNavigate={vi.fn()} onProfileChanged={vi.fn()} />);
-  await screen.findByLabelText("Term");
+  renderList();
+  await openSection("Dining Dollars");
 };
-const save = () => userEvent.click(screen.getByRole("button", { name: "Save preferences" }));
 
 describe("Profile: Dining Dollars period", () => {
   it("shows a setup message until a term is chosen; choosing one prefills its dates and suggests a budget", async () => {
@@ -82,8 +84,8 @@ describe("Profile: Dining Dollars period", () => {
     await renderProfile();
     expect(input("End date").value).toBe("2027-05-14");
     expect(screen.getByText("Edited from the official Spring 2027 dates (Jan 25, 2027 – May 25, 2027).")).toBeTruthy();
-    await save();
-    await waitFor(() => expect(mocked.updatePreferences).toHaveBeenCalled());
+    // Nothing edited, so there's nothing to save.
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocked.updateProfile).not.toHaveBeenCalled();
   });
 
@@ -167,27 +169,28 @@ describe("Onboarding: Dining Dollars period", () => {
     mocked.completeOnboarding.mockReset().mockResolvedValue(undefined);
   });
 
-  const fillPlan = async () => {
-    await userEvent.type(screen.getByLabelText(/Dining Dollar Balance/), "605");
-    await userEvent.type(screen.getByLabelText(/Daily Spending Target/), "25");
-  };
-  const submit = () => userEvent.click(screen.getByRole("button", { name: "See my recommendations" }));
-
-  it("saves the chosen term with the plan", async () => {
-    const onComplete = vi.fn();
+  const renderOnboarding = async (onComplete = vi.fn()) => {
     render(<OnboardingPage onComplete={onComplete} />);
-    await fillPlan();
+    await startOnboarding(userEvent);
+  };
+
+  it("is chosen on the first step and suggests a budget next to the daily target", async () => {
+    const onComplete = vi.fn();
+    await renderOnboarding(onComplete);
     await userEvent.selectOptions(input("Term"), "spring-2027");
+    await userEvent.type(input(/Dining Dollar Balance/), "605");
+    await nextStep(userEvent);
+    await userEvent.type(input(/Daily Spending Target/), "25");
     expect(screen.getByText("Suggested daily budget: $5.00")).toBeTruthy();
-    await submit();
+    await finishOnboarding(userEvent);
     await waitFor(() => expect(onComplete).toHaveBeenCalled());
     expect(mocked.completeOnboarding).toHaveBeenCalledWith(expect.objectContaining({ daily_spending_target: 25, ...SPRING }));
   });
 
   it("is optional: skipping it saves no period", async () => {
-    render(<OnboardingPage onComplete={vi.fn()} />);
-    await fillPlan();
-    await submit();
+    await renderOnboarding();
+    await enterMoney(userEvent, "605", "25");
+    await finishOnboarding(userEvent);
     await waitFor(() =>
       expect(mocked.completeOnboarding).toHaveBeenCalledWith(
         expect.objectContaining({ budget_term_id: null, budget_start_date: null, budget_end_date: null }),
@@ -195,12 +198,14 @@ describe("Onboarding: Dining Dollars period", () => {
     );
   });
 
-  it("won't finish with only one date", async () => {
-    render(<OnboardingPage onComplete={vi.fn()} />);
-    await fillPlan();
+  it("won't move past the first step with only one date, and points at the missing one", async () => {
+    await renderOnboarding();
+    await userEvent.type(input(/Dining Dollar Balance/), "605");
     fireEvent.change(input("Start date"), { target: { value: "2027-02-01" } });
-    await submit();
+    await nextStep(userEvent);
     expect(await screen.findByText("Enter both a start and an end date for your Dining Dollars period.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your Dining Dollars" })).toBeTruthy();
+    expect(document.activeElement).toBe(input("End date"));
     expect(mocked.completeOnboarding).not.toHaveBeenCalled();
   });
 });

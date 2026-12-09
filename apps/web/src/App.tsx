@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useState,
   type ComponentProps
@@ -12,14 +11,16 @@ import { LoadingShell } from "./components/LoadingShell";
 import { Toast } from "./components/Toast";
 import type { AppTab } from "./components/BottomNav";
 import { useProfile } from "./hooks/useProfile";
+import { useToast } from "./hooks/useToast";
 import { AuthScreens, type AuthScreen } from "./pages/auth/AuthScreens";
 import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { isSupabaseConfigured } from "./lib/supabase";
-import type { MenuCombo, Recommendation } from "@csc-3100-ama/shared";
+import type { MenuCombo, ProfileSectionId, Recommendation } from "@csc-3100-ama/shared";
 import { ComboDetailPage } from "./pages/app/ComboDetailPage";
 import { DashboardPage } from "./pages/app/DashboardPage";
 import { MealDetailPage } from "./pages/app/MealDetailPage";
 import { MenuPage } from "./pages/app/MenuPage";
+import { EXPLORE_START, type ExploreView } from "./pages/app/exploreView";
 import { OnboardingPage } from "./pages/app/OnboardingPage";
 import { ProfilePage } from "./pages/app/ProfilePage";
 import { RecommendationDetailPage } from "./pages/app/RecommendationDetailPage";
@@ -39,18 +40,13 @@ function SignedInApp() {
   // A whole recommended meal from the dashboard; its items open in MealDetailPage on top of it.
   const [selectedRecommendation, setSelectedRecommendation] =
     useState<Recommendation | null>(null);
-  // A combo opened from Explore's "Combos & Meals".
+  // A combo opened from Explore (its search, location filter or a location page).
   const [selectedCombo, setSelectedCombo] = useState<MenuCombo | null>(null);
-  const [toastMessage, setToastMessage] = useState("");
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = window.setTimeout(
-      () => setToastMessage(""),
-      2600
-    );
-    return () => window.clearTimeout(timer);
-  }, [toastMessage]);
+  // Explore's tab, search, filters and location page, kept while a meal or combo is open.
+  const [exploreView, setExploreView] = useState<ExploreView>(EXPLORE_START);
+  const toast = useToast();
+  // The Profile section a notification opened, e.g. Dining Dollars from "Review budget settings".
+  const [profileSection, setProfileSection] = useState<ProfileSectionId | null>(null);
 
   // The signed-out screens only have a light design; the saved theme returns after sign-in.
   useEffect(
@@ -60,15 +56,15 @@ function SignedInApp() {
     []
   );
 
-  const onToast = useCallback(
-    (message: string) => setToastMessage(message),
-    []
-  );
+  const onToast = toast.show;
 
-  function navigate(nextTab: AppTab) {
+  function navigate(nextTab: AppTab, section?: ProfileSectionId) {
+    setProfileSection(section ?? null);
     setSelectedMeal(null);
     setSelectedRecommendation(null);
     setSelectedCombo(null);
+    // Coming to Explore from the nav or a notification starts at its first screen.
+    setExploreView(EXPLORE_START);
     setTab(nextTab);
   }
 
@@ -134,6 +130,8 @@ function SignedInApp() {
     />
   ) : tab === "explore" ? (
     <MenuPage
+      view={exploreView}
+      onViewChange={setExploreView}
       onNavigate={navigate}
       onSelectMeal={openMeal}
       onSelectCombo={setSelectedCombo}
@@ -148,8 +146,10 @@ function SignedInApp() {
   ) : tab === "profile" ? (
     <ProfilePage
       profile={profile}
+      initialSection={profileSection}
       onNavigate={navigate}
       onProfileChanged={() => void reload()}
+      onToast={onToast}
     />
   ) : (
     <DashboardPage
@@ -163,7 +163,7 @@ function SignedInApp() {
   return (
     <>
       {page}
-      <Toast message={toastMessage} />
+      <Toast toast={toast.toast} onHold={toast.hold} onAction={toast.runAction} />
     </>
   );
 }
