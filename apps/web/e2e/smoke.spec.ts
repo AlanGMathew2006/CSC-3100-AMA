@@ -106,6 +106,13 @@ test("Explore quick add, location picker and unpriced items", async ({ page }) =
 test("Combos & Meals: build-your-own, verified and unverified", async ({ page }) => {
   await nav(page, "Explore").click();
 
+  // A location's page lists its combos first; Plate opens from there.
+  await page.getByRole("tab", { name: "Locations" }).click();
+  await shot(page, "07b-explore-locations");
+  await page.getByRole("button", { name: /^Panda Express \(1901 Marketplace\)/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Panda Express (1901 Marketplace)" })).toBeVisible();
+  await shot(page, "07c-location-page");
+
   // Step 8: Plate stays disabled until base and both entrees are picked.
   await page.getByRole("button", { name: /^Panda Express.*Plate/ }).click();
   const add = page.getByRole("button", { name: "Add to Today" });
@@ -120,8 +127,13 @@ test("Combos & Meals: build-your-own, verified and unverified", async ({ page })
   await add.click();
   await expect(toast(page)).toHaveText("Added to today");
   expect(backend.logs.at(-1)).toMatchObject({ name: "Plate: Chow Mein + The Original Orange Chicken + Broccoli Beef", price: 11.3 });
+  // Adding goes back to the location page it came from.
+  await expect(page.getByRole("heading", { level: 1, name: "Panda Express (1901 Marketplace)" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to locations" }).click();
 
-  // Step 11: a verified Chick-fil-A meal lists its side and drink.
+  // Step 11: a verified Chick-fil-A meal lists its side and drink; searching finds combos.
+  await page.getByRole("tab", { name: "Meals" }).click();
+  await page.getByRole("searchbox", { name: "Search meals or locations" }).fill("meal");
   await page.getByRole("button", { name: /Chick-fil-A Deluxe Sandwich Meal/ }).click();
   await expect(page.getByText("Side: Waffle Potato Fries (Medium)")).toBeVisible();
   await expect(page.getByText("Drink: Sweetened Iced Tea (Medium)")).toBeVisible();
@@ -129,6 +141,7 @@ test("Combos & Meals: build-your-own, verified and unverified", async ({ page })
   await page.getByRole("button", { name: "Combo Details" }).click();
 
   // Step 12: an unverified combo says so.
+  await page.getByRole("searchbox", { name: "Search meals or locations" }).fill("taco");
   await page.getByRole("button", { name: /3 Crunchy Taco Combo/ }).click();
   await expect(page.getByText("Contents unverified")).toBeVisible();
   await shot(page, "10-combo-unverified");

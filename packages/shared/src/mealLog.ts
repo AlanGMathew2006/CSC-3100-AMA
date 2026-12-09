@@ -86,6 +86,17 @@ export function priceText(
 export const unpricedLogNote = (item: Pick<MenuItem, "free_with_meal">) =>
   item.free_with_meal ? FREE_WITH_MEAL_LOG_NOTE : UNPRICED_LOG_NOTE;
 
+// A meal card's "+": an item sold at one place is logged there right away; otherwise there's no
+// quick location (null) and its details open so the user picks where.
+export function quickAddLocation(item: MenuItem): LogLocation | null {
+  const locations = logLocations(item);
+  return locations.length === 1 ? locations[0] : null;
+}
+
+// The message after a quick add.
+export const quickAddedText = (item: MenuItem, location: LogLocation) =>
+  location.price == null ? `Added to today. ${unpricedLogNote(item)}.` : "Added to today";
+
 export interface ComboPick {
   item: MenuItem;
   servings: number; // 0.5 for each half of a half-and-half base

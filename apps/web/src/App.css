@@ -2192,11 +2192,13 @@ html[data-theme="dark"] .todays-meals-list li {
 }
 
 html[data-theme="dark"] .todays-meals-total,
-html[data-theme="dark"] .recommend-sort select {
+html[data-theme="dark"] .recommend-sort select,
+html[data-theme="dark"] .explore-sort select {
   color: var(--dark-text);
 }
 
-html[data-theme="dark"] .recommend-sort select {
+html[data-theme="dark"] .recommend-sort select,
+html[data-theme="dark"] .explore-sort select {
   border-color: var(--dark-border);
   background: var(--dark-surface);
 }
@@ -3866,7 +3868,8 @@ html[data-theme="dark"] .empty-card .link-button {
   letter-spacing: 0;
 }
 
-.recommend-sort select {
+.recommend-sort select,
+.explore-sort select {
   min-height: 32px;
   padding: 4px 8px;
   border: 1px solid #c5b783;
@@ -3990,4 +3993,89 @@ html[data-theme="dark"] .profile-row,
 html[data-theme="dark"] .profile-rows > .setting-card {
   border-color: var(--dark-border);
   background: transparent;
+}
+
+/* Explore: Meals | Locations tabs (the Daily/Weekly pill's look), sort, filters panel. */
+.explore-tabs {
+  width: 100%;
+}
+
+.explore-tabs .toggle-option {
+  flex: 1;
+}
+
+.explore-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.explore-filters {
+  align-items: center;
+}
+
+.explore-sort select {
+  min-height: 34px;
+}
+
+.explore-filter-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #c5b783;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.explore-filter-panel .filter-select-wrap {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.explore-filter-panel .filter-select-wrap > span {
+  color: #154734;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.explore-filter-panel .link-button {
+  justify-self: start;
+}
+
+.explore-count {
+  margin: 0;
+  color: #68736d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.explore-location-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #e2dccb;
+}
+
+.explore-location-list .open-badge,
+.location-heading .open-badge {
+  margin-left: auto;
+}
+
+html[data-theme="dark"] .explore-filter-panel {
+  border-color: var(--dark-border);
+  background: var(--dark-surface);
+}
+
+html[data-theme="dark"] .explore-filter-panel .filter-select-wrap > span {
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .explore-count {
+  color: var(--dark-muted);
+}
+
+html[data-theme="dark"] .explore-location-list {
+  border-color: var(--dark-border);
 }

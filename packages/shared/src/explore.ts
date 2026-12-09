@@ -2,10 +2,8 @@
 import type { ComboPick } from "./mealLog.js";
 import { mealPrice } from "./menu.js";
 import { keepOpenOfferings, type OpenStatus } from "./hours.js";
+import { macroMatch, type MacroValues } from "./macro-match.js";
 import type { MenuCombo, MenuItem, SavedMeal } from "./index.js";
-
-export const EXPLORE_FILTERS = ["Location", "Price", "Protein", "Calories", "Dietary"] as const;
-export type ExploreFilter = (typeof EXPLORE_FILTERS)[number];
 
 type PlaceRef = { location_id: string; location_name: string; campus_area: string | null; open_status: OpenStatus };
 const placesOf = (item: MenuItem): PlaceRef[] => [...item.offerings, ...(item.restaurant_locations ?? [])];
@@ -18,17 +16,6 @@ export function exploreLocations(items: MenuItem[]): [string, string][] {
     for (const place of placesOf(item)) byId.set(place.location_id, place.location_name);
   }
   return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-}
-
-// Open status comes from the server when the menu loads; filtering on the device avoids a refetch.
-export function locationStatuses(items: MenuItem[]): { name: string; status: OpenStatus }[] {
-  const byId = new Map<string, { name: string; status: OpenStatus }>();
-  for (const item of items) {
-    for (const place of placesOf(item)) {
-      byId.set(place.location_id, { name: place.location_name, status: place.open_status });
-    }
-  }
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // Shown under "Open now" when some locations have no hours yet.
@@ -44,52 +31,211 @@ export function unknownHoursNote(statuses: { status: OpenStatus }[]): string | n
 export const visibleCombos = (combos: MenuCombo[], openNow: boolean) =>
   combos.filter((combo) => !openNow || combo.availability !== "not_now");
 
-export function exploreItems(
-  menuItems: MenuItem[],
-  { search, filter, selection, openNow }: { search: string; filter: ExploreFilter; selection: string; openNow: boolean },
-): MenuItem[] {
-  const text = search.trim().toLowerCase();
-  const available = openNow ? keepOpenOfferings(menuItems) : menuItems;
-  const filtered = available.filter((item) => {
-    if (!`${item.name} ${item.category} ${item.restaurant}`.toLowerCase().includes(text)) return false;
-    if (!selection) return true;
-    if (selection.startsWith("location:")) {
-      return placesOf(item).some((place) => place.location_id === selection.slice("location:".length));
-    }
-    if (selection === "price:10") return (mealPrice(item) ?? Infinity) < 10;
-    if (selection === "price:12") return (mealPrice(item) ?? Infinity) <= 12;
-    if (selection === "protein:20") return (item.protein_g ?? 0) >= 20;
-    if (selection === "protein:30") return (item.protein_g ?? 0) >= 30;
-    if (selection === "calories:500") return (item.calories ?? Infinity) <= 500;
-    if (selection === "calories:600") return (item.calories ?? Infinity) <= 600;
-    if (selection.startsWith("diet:")) {
-      const diet = selection.slice("diet:".length);
-      return item.tags?.some((tag) => tag.toLowerCase().replace(/_/g, "-").includes(diet)) ?? false;
-    }
-    return true;
-  });
-  return [...filtered].sort((a, b) => {
-    if (filter === "Price") return (mealPrice(a) ?? Infinity) - (mealPrice(b) ?? Infinity);
-    if (filter === "Protein") return (b.protein_g ?? -1) - (a.protein_g ?? -1);
-    if (filter === "Calories") return (a.calories ?? Infinity) - (b.calories ?? Infinity);
-    if (filter === "Dietary") {
-      const score = (item: MenuItem) =>
-        /tofu|vegan|vegetarian|veggie|salad/i.test(`${item.name} ${item.category}`) ? 1 : 0;
-      return score(b) - score(a);
-    }
-    return a.restaurant.localeCompare(b.restaurant);
-  });
+// ---------- Filters: any of them together, each "" (any) or one of its options ----------
+
+export const EXPLORE_FILTER_KEYS = ["location", "price", "protein", "calories", "diet"] as const;
+export type ExploreFilterKey = (typeof EXPLORE_FILTER_KEYS)[number];
+export type ExploreFilters = Record<ExploreFilterKey, string>;
+export const NO_EXPLORE_FILTERS: ExploreFilters = { location: "", price: "", protein: "", calories: "", diet: "" };
+
+export interface ExploreFilterGroup {
+  key: ExploreFilterKey;
+  label: string;
+  // [value, label] pairs; the first one ("") means any.
+  options: [string, string][];
 }
 
-// The choices of the filter dropdown: [value, label] pairs, the first one clears the filter.
-export function exploreFilterOptions(filter: ExploreFilter, locations: [string, string][]): [string, string][] {
-  if (filter === "Location") {
-    return [["", "All locations"], ...locations.map(([id, label]): [string, string] => [`location:${id}`, label])];
+// The Filters panel: one dropdown per filter, with the same choices Explore has always had.
+export function exploreFilterGroups(locations: [string, string][]): ExploreFilterGroup[] {
+  return [
+    {
+      key: "location",
+      label: "Location",
+      options: [["", "All locations"], ...locations.map(([id, label]): [string, string] => [`location:${id}`, label])],
+    },
+    { key: "price", label: "Price", options: [["", "Any price"], ["price:10", "Under $10"], ["price:12", "Under $12"]] },
+    { key: "protein", label: "Protein", options: [["", "Any protein"], ["protein:20", "20g or more"], ["protein:30", "30g or more"]] },
+    { key: "calories", label: "Calories", options: [["", "Any calories"], ["calories:500", "500 or fewer"], ["calories:600", "600 or fewer"]] },
+    {
+      key: "diet",
+      label: "Diet",
+      options: [["", "Any diet"], ["diet:vegetarian", "Vegetarian"], ["diet:vegan", "Vegan"], ["diet:gluten-free", "Gluten-free"]],
+    },
+  ];
+}
+
+export const activeFilterCount = (filters: ExploreFilters) => EXPLORE_FILTER_KEYS.filter((key) => filters[key]).length;
+
+// "Filters" or "Filters · 2".
+export const filtersButtonText = (filters: ExploreFilters) => {
+  const count = activeFilterCount(filters);
+  return count ? `Filters · ${count}` : "Filters";
+};
+
+// The location id of a location filter ("location:<id>"), or null.
+const filterLocationId = (filters: ExploreFilters) =>
+  filters.location.startsWith("location:") ? filters.location.slice("location:".length) : null;
+
+function matchesFilter(item: MenuItem, value: string): boolean {
+  if (!value) return true;
+  if (value.startsWith("location:")) {
+    return placesOf(item).some((place) => place.location_id === value.slice("location:".length));
   }
-  if (filter === "Price") return [["", "Any price"], ["price:10", "Under $10"], ["price:12", "Under $12"]];
-  if (filter === "Protein") return [["", "Any protein"], ["protein:20", "20g or more"], ["protein:30", "30g or more"]];
-  if (filter === "Calories") return [["", "Any calories"], ["calories:500", "500 or fewer"], ["calories:600", "600 or fewer"]];
-  return [["", "Any diet"], ["diet:vegetarian", "Vegetarian"], ["diet:vegan", "Vegan"], ["diet:gluten-free", "Gluten-free"]];
+  if (value === "price:10") return (mealPrice(item) ?? Infinity) < 10;
+  if (value === "price:12") return (mealPrice(item) ?? Infinity) <= 12;
+  if (value === "protein:20") return (item.protein_g ?? 0) >= 20;
+  if (value === "protein:30") return (item.protein_g ?? 0) >= 30;
+  if (value === "calories:500") return (item.calories ?? Infinity) <= 500;
+  if (value === "calories:600") return (item.calories ?? Infinity) <= 600;
+  if (value.startsWith("diet:")) {
+    const diet = value.slice("diet:".length);
+    return item.tags?.some((tag) => tag.toLowerCase().replace(/_/g, "-").includes(diet)) ?? false;
+  }
+  return true;
+}
+
+const matchesSearch = (text: string, ...fields: (string | null | undefined)[]) =>
+  fields.join(" ").toLowerCase().includes(text.trim().toLowerCase());
+
+// ---------- Sort, separate from the filters ----------
+
+export const EXPLORE_SORTS = [
+  { id: "best", label: "Best match" },
+  { id: "price", label: "Lowest price" },
+  { id: "protein", label: "Most protein" },
+  { id: "calories", label: "Fewest calories" },
+  { id: "name", label: "A–Z" },
+] as const;
+export type ExploreSort = (typeof EXPLORE_SORTS)[number]["id"];
+
+// Unknown values go last whatever the direction; ties keep A–Z order.
+export function sortMeals(items: MenuItem[], sort: ExploreSort, targets: MacroValues | null): MenuItem[] {
+  const value = (item: MenuItem): number | null => {
+    if (sort === "price") return mealPrice(item);
+    if (sort === "protein") return item.protein_g == null ? null : -item.protein_g;
+    if (sort === "calories") return item.calories;
+    // Best match is the Macro Match against the next meal's targets, highest first; without
+    // targets (they didn't load) it falls back to A–Z.
+    if (sort === "best" && targets) {
+      const score = macroMatch(item, targets).score;
+      return score == null ? null : -score;
+    }
+    return 0;
+  };
+  return items
+    .map((item) => ({ item, value: value(item) }))
+    .sort((a, b) => {
+      if (a.value !== b.value) {
+        if (a.value == null) return 1;
+        if (b.value == null) return -1;
+        return a.value - b.value;
+      }
+      return a.item.name.localeCompare(b.item.name);
+    })
+    .map(({ item }) => item);
+}
+
+export interface ExploreQuery {
+  search: string;
+  filters: ExploreFilters;
+  openNow: boolean;
+  sort: ExploreSort;
+  targets: MacroValues | null;
+}
+
+// The Meals tab: every filter together, then the sort.
+export function exploreItems(menuItems: MenuItem[], { search, filters, openNow, sort, targets }: ExploreQuery): MenuItem[] {
+  const available = openNow ? keepOpenOfferings(menuItems) : menuItems;
+  const filtered = available.filter(
+    (item) =>
+      matchesSearch(search, item.name, item.category, item.restaurant) &&
+      EXPLORE_FILTER_KEYS.every((key) => matchesFilter(item, filters[key])),
+  );
+  return sortMeals(filtered, sort, targets);
+}
+
+// Combos follow search, the location filter and Open now. Their nutrition depends on the parts
+// chosen, so the other filters don't apply to them.
+export function exploreCombos(
+  combos: MenuCombo[],
+  { search, filters, openNow }: Pick<ExploreQuery, "search" | "filters" | "openNow">,
+): MenuCombo[] {
+  const locationId = filterLocationId(filters);
+  return visibleCombos(combos, openNow).filter(
+    (combo) =>
+      matchesSearch(search, combo.name, combo.restaurant, combo.description) &&
+      (!locationId || (combo.locations ?? []).some((location) => location.location_id === locationId)),
+  );
+}
+
+// The Meals tab lists combos only while it's narrowed: by a search or a location.
+export const showsCombos = (search: string, filters: ExploreFilters) => Boolean(search.trim() || filters.location);
+
+export const mealCountText = (count: number) => `${count} meal${count === 1 ? "" : "s"}`;
+
+// ---------- Locations tab and a location's own page ----------
+
+export interface ExploreLocation {
+  id: string;
+  name: string;
+  campus_area: string | null;
+  status: OpenStatus;
+  meal_count: number;
+}
+
+// The Locations tab: every location that sells something, by name, narrowed by the search. Open
+// status comes from the server when the menu loads; filtering on the device avoids a refetch.
+export function exploreLocationList(items: MenuItem[], search = ""): ExploreLocation[] {
+  const byId = new Map<string, ExploreLocation>();
+  for (const item of items) {
+    for (const place of placesOf(item)) {
+      const location = byId.get(place.location_id) ?? {
+        id: place.location_id,
+        name: place.location_name,
+        campus_area: place.campus_area,
+        status: place.open_status,
+        meal_count: 0,
+      };
+      location.meal_count += 1;
+      byId.set(place.location_id, location);
+    }
+  }
+  return [...byId.values()]
+    .filter((location) => matchesSearch(search, location.name, location.campus_area))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export interface LocationMenu {
+  location: ExploreLocation;
+  // First: ordering a combo is the main way to eat at most places that have them.
+  combos: MenuCombo[];
+  // The location's items by category (in menu order), each sorted.
+  groups: { category: string; items: MenuItem[] }[];
+}
+
+// One location's page. Each item keeps only this location, so its card, price and Add to Today
+// are this location's (Add logs here right away).
+export function locationMenu(
+  items: MenuItem[],
+  combos: MenuCombo[],
+  locationId: string,
+  { sort, targets }: Pick<ExploreQuery, "sort" | "targets">,
+): LocationMenu | null {
+  const location = exploreLocationList(items).find((entry) => entry.id === locationId);
+  if (!location) return null;
+  const here = items.flatMap((item): MenuItem[] => {
+    const offerings = item.offerings.filter((offering) => offering.location_id === locationId);
+    if (offerings.length) return [{ ...item, offerings }];
+    const places = (item.restaurant_locations ?? []).filter((place) => place.location_id === locationId);
+    return !item.offerings.length && places.length ? [{ ...item, restaurant_locations: places }] : [];
+  });
+  const byCategory = new Map<string, MenuItem[]>();
+  for (const item of here) byCategory.set(item.category, [...(byCategory.get(item.category) ?? []), item]);
+  return {
+    location,
+    combos: combos.filter((combo) => (combo.locations ?? []).some((place) => place.location_id === locationId)),
+    groups: [...byCategory.entries()].map(([category, list]) => ({ category, items: sortMeals(list, sort, targets) })),
+  };
 }
 
 export const emptyMenuText = (search: string) =>

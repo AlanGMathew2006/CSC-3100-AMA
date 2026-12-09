@@ -13,6 +13,8 @@ import {
   submitMealLog,
   loggedTotal,
   logTime,
+  quickAddLocation,
+  quickAddedText,
   unpricedLogNote,
 } from "./mealLog.js";
 
@@ -40,6 +42,20 @@ const meal = (overrides: Partial<MenuItem> = {}): MenuItem => ({
   meal_component: null,
   offerings: [offering("pcv", 8.29)],
   ...overrides,
+});
+
+describe("quick add", () => {
+  it("logs right away only where an item is sold at one place", () => {
+    assert.equal(quickAddLocation(meal())?.location_id, "pcv");
+    assert.equal(quickAddLocation(meal({ offerings: [offering("pcv", 8.29), offering("uu", 8.49)] })), null);
+    assert.equal(quickAddLocation(meal({ offerings: [] })), null);
+  });
+  it("says when the price isn't counted", () => {
+    const item = meal();
+    assert.equal(quickAddedText(item, quickAddLocation(item)!), "Added to today");
+    const unpriced = { ...quickAddLocation(item)!, price: null };
+    assert.equal(quickAddedText(item, unpriced), "Added to today. Price unavailable, not counted toward spending.");
+  });
 });
 
 describe("mealLogFromItem", () => {

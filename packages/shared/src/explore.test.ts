@@ -3,16 +3,23 @@ import { describe, it } from "node:test";
 import {
   buildYourOwnPicks,
   emptyMenuText,
-  exploreFilterOptions,
+  exploreCombos,
+  exploreFilterGroups,
   exploreItems,
+  exploreLocationList,
   exploreLocations,
+  filtersButtonText,
   fixedComboPicks,
-  locationStatuses,
+  locationMenu,
   lowerCostAlternative,
+  mealCountText,
+  NO_EXPLORE_FILTERS,
   recentChoiceLabel,
   savedMenuItems,
   savedToastText,
   servingsLabel,
+  showsCombos,
+  sortMeals,
   unknownHoursNote,
   visibleCombos,
 } from "./explore.js";
@@ -55,47 +62,153 @@ const MENU = [
 ];
 
 describe("exploreItems", () => {
-  const base = { search: "", filter: "Location" as const, selection: "", openNow: false };
+  const base = { search: "", filters: NO_EXPLORE_FILTERS, openNow: false, sort: "name" as const, targets: null };
   it("searches name, category and restaurant", () => {
     assert.deepEqual(exploreItems(MENU, { ...base, search: "veggie" }).map((i) => i.id), ["Veggie Delite"]);
     assert.equal(exploreItems(MENU, { ...base, search: "SUBWAY" }).length, 3);
   });
-  it("sorts by price, protein and calories", () => {
-    assert.equal(exploreItems(MENU, { ...base, filter: "Price" })[0].id, "Veggie Delite");
-    assert.equal(exploreItems(MENU, { ...base, filter: "Protein" })[0].id, "Turkey");
-    assert.equal(exploreItems(MENU, { ...base, filter: "Calories" })[0].id, "Veggie Delite");
+  it("sorts by price, protein and calories, apart from the filters, with unknowns last", () => {
+    assert.deepEqual(exploreItems(MENU, { ...base, sort: "price" }).map((i) => i.id), ["Veggie Delite", "Turkey", "Free sauce"]);
+    assert.equal(exploreItems(MENU, { ...base, sort: "protein" })[0].id, "Turkey");
+    assert.equal(exploreItems(MENU, { ...base, sort: "calories" })[0].id, "Veggie Delite");
+    assert.deepEqual(exploreItems(MENU, base).map((i) => i.id), ["Free sauce", "Turkey", "Veggie Delite"]);
   });
-  it("applies the selected filter", () => {
-    assert.deepEqual(exploreItems(MENU, { ...base, selection: "price:10" }).map((i) => i.id), ["Turkey", "Veggie Delite"]);
-    assert.deepEqual(exploreItems(MENU, { ...base, selection: "protein:30" }).map((i) => i.id), ["Turkey"]);
-    assert.deepEqual(exploreItems(MENU, { ...base, selection: "diet:vegetarian" }).map((i) => i.id), ["Veggie Delite"]);
-    assert.equal(exploreItems(MENU, { ...base, selection: "location:loc-a" }).length, 2);
+  it("puts the best Macro Match first, and falls back to A–Z without targets", () => {
+    const targets = { calories: 300, protein_g: 10, carbs_g: 40, fat_g: 10 };
+    assert.equal(exploreItems(MENU, { ...base, sort: "best", targets })[0].id, "Veggie Delite");
+    assert.deepEqual(
+      exploreItems(MENU, { ...base, sort: "best" }).map((i) => i.id),
+      exploreItems(MENU, base).map((i) => i.id),
+    );
+  });
+  it("combines filters", () => {
+    const filters = (over: Partial<typeof NO_EXPLORE_FILTERS>) => ({ ...base, filters: { ...NO_EXPLORE_FILTERS, ...over } });
+    assert.deepEqual(exploreItems(MENU, filters({ price: "price:10" })).map((i) => i.id), ["Turkey", "Veggie Delite"]);
+    assert.deepEqual(exploreItems(MENU, filters({ protein: "protein:30" })).map((i) => i.id), ["Turkey"]);
+    assert.deepEqual(exploreItems(MENU, filters({ diet: "diet:vegetarian" })).map((i) => i.id), ["Veggie Delite"]);
+    assert.equal(exploreItems(MENU, filters({ location: "location:loc-a" })).length, 2);
+    // Under $10 at Library with 20g+ protein: only Turkey has both.
+    assert.deepEqual(
+      exploreItems(MENU, filters({ location: "location:loc-a", price: "price:10", protein: "protein:20" })).map((i) => i.id),
+      ["Turkey"],
+    );
+    assert.deepEqual(exploreItems(MENU, filters({ price: "price:10", diet: "diet:vegan" })), []);
   });
   it("keeps only open locations for Open now, but items with unknown hours stay", () => {
     const menu = [item("A", {}, 8, "closed"), item("B", {}, 8, "open"), item("C", {}, 8, "unknown")];
     assert.deepEqual(exploreItems(menu, { ...base, openNow: true }).map((i) => i.id).sort(), ["B", "C"]);
   });
+  it("sorts a list on its own, keeping ties in A–Z order", () => {
+    const tied = [item("b", { protein_g: 20 }), item("a", { protein_g: 20 }), item("c", { protein_g: null })];
+    assert.deepEqual(sortMeals(tied, "protein", null).map((i) => i.id), ["a", "b", "c"]);
+  });
+});
+
+describe("filters and combos", () => {
+  it("offers the same filter choices as before, Diet without a Dietary sort", () => {
+    const groups = exploreFilterGroups([["loc-a", "Library"]]);
+    assert.deepEqual(groups.map((group) => group.label), ["Location", "Price", "Protein", "Calories", "Diet"]);
+    assert.deepEqual(groups[0].options[1], ["location:loc-a", "Library"]);
+    assert.deepEqual(groups[1].options[0], ["", "Any price"]);
+    assert.equal(groups[4].options.length, 4);
+  });
+  it("counts the filters that are on", () => {
+    assert.equal(filtersButtonText(NO_EXPLORE_FILTERS), "Filters");
+    assert.equal(filtersButtonText({ ...NO_EXPLORE_FILTERS, price: "price:10", diet: "diet:vegan" }), "Filters · 2");
+  });
+  it("matches combos by search, location and Open now", () => {
+    const combo = (id: string, over: Partial<MenuCombo>) =>
+      ({ id, name: id, restaurant: "Panda Express", description: null, price: 11, ...over }) as MenuCombo;
+    const where = (location_id: string) => [{ location_id, location_name: location_id, campus_area: null, open_status: "open" as const, availability: "available" as const }];
+    const combos = [
+      combo("Plate", { locations: where("loc-p") }),
+      combo("Bowl", { locations: where("loc-q"), description: "One entree" }),
+      combo("Breakfast meal", { restaurant: "Chick-fil-A", availability: "not_now", locations: where("loc-p") }),
+    ];
+    const query = { search: "", filters: NO_EXPLORE_FILTERS, openNow: false };
+    assert.equal(exploreCombos(combos, query).length, 3);
+    assert.deepEqual(exploreCombos(combos, { ...query, search: "entree" }).map((c) => c.id), ["Bowl"]);
+    assert.deepEqual(exploreCombos(combos, { ...query, search: "panda" }).map((c) => c.id), ["Plate", "Bowl"]);
+    assert.deepEqual(
+      exploreCombos(combos, { ...query, filters: { ...NO_EXPLORE_FILTERS, location: "location:loc-p" } }).map((c) => c.id),
+      ["Plate", "Breakfast meal"],
+    );
+    assert.deepEqual(exploreCombos(combos, { ...query, openNow: true }).map((c) => c.id), ["Plate", "Bowl"]);
+  });
+  it("shows combos on the Meals tab only while searching or filtering by location", () => {
+    assert.equal(showsCombos("", NO_EXPLORE_FILTERS), false);
+    assert.equal(showsCombos("  ", { ...NO_EXPLORE_FILTERS, price: "price:10" }), false);
+    assert.equal(showsCombos("plate", NO_EXPLORE_FILTERS), true);
+    assert.equal(showsCombos("", { ...NO_EXPLORE_FILTERS, location: "location:loc-a" }), true);
+  });
+  it("counts meals", () => {
+    assert.equal(mealCountText(1), "1 meal");
+    assert.equal(mealCountText(24), "24 meals");
+  });
 });
 
 describe("locations and hours", () => {
-  it("lists locations by campus area and statuses by name", () => {
+  it("lists locations by id and name", () => {
     assert.deepEqual(exploreLocations(MENU), [["loc-a", "Subway (Library)"]]);
-    assert.deepEqual(locationStatuses(MENU), [{ name: "Subway (Library)", status: "open" }]);
   });
   it("explains unknown hours", () => {
     assert.equal(unknownHoursNote([{ status: "open" }]), null);
     assert.match(unknownHoursNote([{ status: "unknown" }])!, /any location yet/);
     assert.match(unknownHoursNote([{ status: "unknown" }, { status: "open" }])!, /1 location, so/);
   });
-  it("offers the right filter choices", () => {
-    assert.deepEqual(exploreFilterOptions("Price", [])[0], ["", "Any price"]);
-    assert.deepEqual(exploreFilterOptions("Location", [["loc-a", "Library"]])[1], ["location:loc-a", "Library"]);
-    assert.equal(exploreFilterOptions("Dietary", []).length, 4);
-  });
   it("hides combos not served now when Open now is on", () => {
     const combos = [{ id: "1", availability: "not_now" }, { id: "2", availability: "available" }] as MenuCombo[];
     assert.equal(visibleCombos(combos, true).length, 1);
     assert.equal(visibleCombos(combos, false).length, 2);
+  });
+});
+
+describe("Locations tab and location pages", () => {
+  const panda = (id: string, category: string, over: Partial<MenuItem> = {}): MenuItem =>
+    item(id, {
+      restaurant: "Panda Express",
+      category,
+      offerings: [
+        { location_id: "loc-p", location_name: "Panda (1901)", campus_area: "1901 Marketplace", price: 6, service_date: "2026-11-01", open_status: "open", availability: "available" },
+        { location_id: "loc-q", location_name: "Panda (UU)", campus_area: "University Union", price: 7, service_date: "2026-11-01", open_status: "closed", availability: "not_now" },
+      ],
+      ...over,
+    });
+  const comboOnly = item("Orange Chicken", {
+    restaurant: "Panda Express",
+    category: "Entrees",
+    offerings: [],
+    restaurant_locations: [
+      { location_id: "loc-p", location_name: "Panda (1901)", campus_area: "1901 Marketplace", open_status: "open", availability: "available" },
+      { location_id: "loc-q", location_name: "Panda (UU)", campus_area: "University Union", open_status: "closed", availability: "not_now" },
+    ],
+  });
+  const menu = [...MENU, panda("Chow Mein", "Sides", { protein_g: 9 }), panda("Fried Rice", "Sides", { protein_g: 11 }), comboOnly];
+  const plate = { id: "plate", name: "Plate", restaurant: "Panda Express", description: null, price: 11.3, locations: comboOnly.restaurant_locations!.slice(0, 1) } as MenuCombo;
+
+  it("lists each location with its status and how many meals it has, narrowed by search", () => {
+    assert.deepEqual(
+      exploreLocationList(menu).map((l) => [l.name, l.status, l.meal_count]),
+      [["Panda (1901)", "open", 3], ["Panda (UU)", "closed", 3], ["Subway (Library)", "open", 2]],
+    );
+    assert.deepEqual(exploreLocationList(menu, "1901").map((l) => l.id), ["loc-p"]);
+    assert.deepEqual(exploreLocationList(menu, "subway").map((l) => l.id), ["loc-a"]);
+  });
+  it("groups a location's items by category with its own prices, combos first", () => {
+    const page = locationMenu(menu, [plate], "loc-q", { sort: "protein", targets: null })!;
+    assert.equal(page.location.name, "Panda (UU)");
+    assert.deepEqual(page.combos, []);
+    assert.deepEqual(page.groups.map((group) => [group.category, group.items.map((i) => i.id)]), [
+      ["Sides", ["Fried Rice", "Chow Mein"]],
+      ["Entrees", ["Orange Chicken"]],
+    ]);
+    // Only this location's price and status remain, so the card and Add to Today use them.
+    assert.deepEqual(page.groups[0].items[0].offerings.map((o) => [o.location_id, o.price]), [["loc-q", 7]]);
+    assert.deepEqual(page.groups[1].items[0].restaurant_locations!.map((l) => l.location_id), ["loc-q"]);
+    assert.deepEqual(locationMenu(menu, [plate], "loc-p", { sort: "name", targets: null })!.combos, [plate]);
+  });
+  it("has no page for a location that isn't on the menu", () => {
+    assert.equal(locationMenu(menu, [plate], "gone", { sort: "name", targets: null }), null);
   });
 });
 

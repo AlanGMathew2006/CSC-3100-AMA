@@ -16,6 +16,7 @@ import { configureReminderNotifications, syncReminderNotifications } from "../li
 import { ComboDetailScreen } from "../screens/ComboDetailScreen";
 import { DashboardScreen } from "../screens/DashboardScreen";
 import { ExploreScreen } from "../screens/ExploreScreen";
+import { LocationScreen } from "../screens/LocationScreen";
 import { MealDetailScreen } from "../screens/MealDetailScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 import { RecommendationDetailScreen } from "../screens/RecommendationDetailScreen";
@@ -30,6 +31,7 @@ export type HomeStackParams = {
 };
 export type ExploreStackParams = {
   ExploreMain: undefined;
+  LocationDetail: { locationId: string };
   MealDetail: { item: MenuItem };
   ComboDetail: { combo: MenuCombo };
 };
@@ -40,7 +42,7 @@ export type SavedStackParams = {
 
 type TabParams = {
   Home: NavigatorScreenParams<HomeStackParams> | undefined;
-  Explore: undefined;
+  Explore: NavigatorScreenParams<ExploreStackParams> | undefined;
   Saved: undefined;
   // `section`: open that Profile section (a notification's "Review budget settings").
   Profile: { section?: ProfileSectionId } | undefined;
@@ -51,7 +53,7 @@ const navigation = createNavigationContainerRef<TabParams>();
 
 // Phone meal reminders (lib/reminderNotifications.ts): rescheduled when the signed-in app starts
 // and whenever it comes back to the front, so the week ahead stays scheduled. Tapping a reminder
-// opens Explore to log the meal (also when the tap started the app).
+// opens Explore's first screen to log the meal (also when the tap started the app).
 function useMealReminderNotifications(ready: boolean) {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
@@ -64,7 +66,7 @@ function useMealReminderNotifications(ready: boolean) {
   }, []);
   useEffect(() => {
     const tab = response?.notification.request.content.data?.tab;
-    if (ready && tab === "Explore" && navigation.isReady()) navigation.navigate("Explore");
+    if (ready && tab === "Explore" && navigation.isReady()) navigation.navigate("Explore", { screen: "ExploreMain" });
   }, [ready, response]);
 }
 const HomeNav = createNativeStackNavigator<HomeStackParams>();
@@ -146,6 +148,20 @@ function ExploreRoute({ navigation }: NativeStackScreenProps<ExploreStackParams,
       refreshKey={refreshKey}
       onSelectMeal={(item) => navigation.navigate("MealDetail", { item })}
       onSelectCombo={(combo) => navigation.navigate("ComboDetail", { combo })}
+      onSelectLocation={(locationId) => navigation.navigate("LocationDetail", { locationId })}
+    />
+  );
+}
+
+function LocationRoute({ navigation, route }: NativeStackScreenProps<ExploreStackParams, "LocationDetail">) {
+  const refreshKey = useRefreshOnFocus(navigation);
+  return (
+    <LocationScreen
+      refreshKey={refreshKey}
+      locationId={route.params.locationId}
+      onBack={() => navigation.goBack()}
+      onSelectMeal={(item) => navigation.navigate("MealDetail", { item })}
+      onSelectCombo={(combo) => navigation.navigate("ComboDetail", { combo })}
     />
   );
 }
@@ -180,6 +196,7 @@ function ExploreStack() {
   return (
     <ExploreNav.Navigator screenOptions={useStackOptions()}>
       <ExploreNav.Screen name="ExploreMain" component={ExploreRoute} />
+      <ExploreNav.Screen name="LocationDetail" component={LocationRoute} />
       <ExploreNav.Screen name="MealDetail" component={MealRoute} />
       <ExploreNav.Screen name="ComboDetail" component={ComboRoute} />
     </ExploreNav.Navigator>

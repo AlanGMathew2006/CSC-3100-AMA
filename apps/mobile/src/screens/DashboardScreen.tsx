@@ -35,6 +35,7 @@ import { MealCard } from "../components/MealCard";
 import { NutritionRing } from "../components/NutritionRing";
 import { NutritionSheet } from "../components/NutritionSheet";
 import { RecommendationOptions } from "../components/RecommendationOptions";
+import { SegmentedControl } from "../components/SegmentedControl";
 import { Page } from "../components/Page";
 import { Text } from "../components/Text";
 import { TodaysMeals } from "../components/TodaysMeals";
@@ -146,20 +147,15 @@ export function DashboardScreen({
       ) : null}
       {preferences.error ? <Helper tone="error">{preferences.error}</Helper> : null}
 
-      <View style={styles.toggle} accessibilityLabel="Daily or weekly view">
-        {(["daily", "weekly"] as const).map((option) => (
-          <Pressable
-            key={option}
-            accessibilityRole="button"
-            accessibilityState={{ selected: view === option }}
-            style={[styles.toggleOption, view === option && styles.toggleActive]}
-            onPress={() => setView(option)}>
-            <Text style={[styles.toggleText, view === option && styles.toggleActiveText]}>
-              {option === "daily" ? "Daily" : "Weekly"}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SegmentedControl
+        label="Daily or weekly view"
+        options={[
+          { value: "daily", label: "Daily" },
+          { value: "weekly", label: "Weekly" },
+        ]}
+        value={view}
+        onChange={setView}
+      />
 
       <Text accessibilityRole="header" style={styles.sectionHeader}>
         {nutritionHeading(view)}
@@ -368,20 +364,6 @@ const makeStyles = (p: Palette) => {
     pillCopy: { flexShrink: 1, gap: 2 },
     greeting: { fontSize: 10, color: p.greeting },
     name: { fontSize: 13, fontWeight: "700", color: "#ffffff" },
-    toggle: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      padding: 2,
-      borderWidth: 1,
-      borderColor: p.chipBorder,
-      borderRadius: radii.pill,
-      backgroundColor: p.chipBg,
-    },
-    toggleOption: { flex: 1, alignItems: "center", paddingVertical: 7, paddingHorizontal: 12, borderRadius: radii.pill },
-    toggleActive: { backgroundColor: p.selectedBg },
-    toggleText: { fontSize: 11, fontWeight: "700", color: p.mode === "dark" ? p.muted : p.text },
-    toggleActiveText: { color: p.mode === "dark" ? p.selectedText : "#ffffff" },
     // .section-header: 11px caps, margin 1px 0 -3px
     sectionHeader: {
       marginTop: 1,
