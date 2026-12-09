@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { radii, useStyles, type Palette } from "../theme";
+import { appColumn, radii, useStyles, type Palette } from "../theme";
 import { Text } from "./Text";
 
 export interface SelectOption {
@@ -99,6 +99,7 @@ const makeStyles = (p: Palette) =>
     chevron: { fontSize: 14, color: p.muted },
     backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
     sheet: {
+      ...appColumn,
       maxHeight: "60%",
       paddingTop: 14,
       paddingHorizontal: 20,

@@ -5,8 +5,8 @@ import {
   type RecommendationSort,
 } from "@csc-3100-ama/shared";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
-import { spacing, useStyles, type Palette } from "../theme";
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { spacing, useAppWidth, useStyles, type Palette } from "../theme";
 import { MealCard } from "./MealCard";
 import { SelectField } from "./SelectField";
 import { Text } from "./Text";
@@ -34,7 +34,7 @@ export function RecommendationOptions({
   onToggleSaved: (entry: RecommendationEntry) => void;
 }) {
   const styles = useStyles(makeStyles);
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const [sort, setSort] = useState<RecommendationSort>("best");
   const row = useRef<ScrollViewInstance>(null);
   const cardWidth = Math.round((width - spacing.gutter * 2) * 0.8);

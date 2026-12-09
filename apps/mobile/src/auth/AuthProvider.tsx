@@ -18,12 +18,20 @@ import {
 import { Platform } from "react-native";
 import { WEB_URL } from "../config";
 import {
+  clearKeptVerifiers,
   createOAuthClient,
   requireSupabase,
   supabase,
   watchAppStateForTokenRefresh,
 } from "../lib/supabase";
-import { signInWithGoogle, type GoogleSignInResult } from "./googleSignIn";
+import {
+  completeGoogleSignIn,
+  googleAuthUrl,
+  googleSignInErrorMessage,
+  parseCallbackUrl,
+  signInWithGoogle,
+  type GoogleSignInResult,
+} from "./googleSignIn";
 
 // polyprovision://auth/callback in a development or store build, exp://<host>:<port>/--/auth/callback
 // in Expo Go, <site>/auth/callback on the web. Each must be in the Supabase project's Redirect URLs
@@ -34,10 +42,13 @@ if (__DEV__) {
   // browser to the Site URL instead (often localhost, which the phone can't open).
   console.log(`[Google sign-in] redirect URL: ${GOOGLE_REDIRECT_URL}`);
 }
-// On the web, Google sign-in opens in a popup that comes back to this app at GOOGLE_REDIRECT_URL.
-// There this hands the callback URL to the waiting window and closes the popup (elsewhere it
-// does nothing).
-if (Platform.OS === "web") WebBrowser.maybeCompleteAuthSession();
+
+// The web build signs in with Google by leaving the page (see googleSignIn.ts). This is the URL
+// the page came back with when it is that return, else null.
+const googleReturnUrl =
+  Platform.OS === "web" && parseCallbackUrl(window.location.href, GOOGLE_REDIRECT_URL)
+    ? window.location.href
+    : null;
 
 interface AuthContextValue {
   user: User | null;
@@ -48,6 +59,8 @@ interface AuthContextValue {
   signUp: (name: string, email: string, password: string) => Promise<boolean>;
   // Resolves "signed-in" (the session change then shows the app or onboarding) or "cancelled".
   signInWithGoogle: () => Promise<GoogleSignInResult>;
+  // Web only: why the Google sign-in the page just came back from failed ("" if it didn't).
+  googleReturnError: string;
   // Sends the same reset email as the web app; its link opens the web reset page.
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -55,9 +68,32 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Hands a Google session to the app's client, which then fires SIGNED_IN.
+async function setAppSession(tokens: { access_token: string; refresh_token: string }) {
+  const { error } = await requireSupabase().auth.setSession(tokens);
+  if (error) throw error;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
+  const [finishingGoogle, setFinishingGoogle] = useState(googleReturnUrl !== null);
+  const [googleReturnError, setGoogleReturnError] = useState("");
+
+  useEffect(() => {
+    if (!googleReturnUrl) return;
+    // Drop the one-time code from the address bar and history first.
+    window.history.replaceState(null, "", "/");
+    completeGoogleSignIn(createOAuthClient({ keepVerifierInTab: true }).auth, googleReturnUrl, {
+      redirectUrl: GOOGLE_REDIRECT_URL,
+      setSession: setAppSession,
+    })
+      .catch((error: unknown) => setGoogleReturnError(googleSignInErrorMessage(error)))
+      .finally(() => {
+        clearKeptVerifiers();
+        setFinishingGoogle(false);
+      });
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -84,7 +120,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user: session?.user ?? null,
       session,
-      loading,
+      loading: loading || finishingGoogle,
+      googleReturnError,
       async signIn(email, password) {
         const { error } = await requireSupabase().auth.signInWithPassword({
           email: normalizeEmail(email),
@@ -108,15 +145,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (inUse) throw inUse;
         return data.session !== null;
       },
-      signInWithGoogle() {
+      async signInWithGoogle() {
+        if (Platform.OS === "web") {
+          const oauth = createOAuthClient({ keepVerifierInTab: true }).auth;
+          window.location.assign(await googleAuthUrl(oauth, GOOGLE_REDIRECT_URL));
+          // The page is leaving for Google; it finishes when it loads again (googleReturnUrl).
+          return new Promise<GoogleSignInResult>(() => {});
+        }
         return signInWithGoogle({
           redirectUrl: GOOGLE_REDIRECT_URL,
           createOAuthAuth: () => createOAuthClient().auth,
           openAuthSession: (url, redirectUrl) => WebBrowser.openAuthSessionAsync(url, redirectUrl),
-          async setSession(tokens) {
-            const { error } = await requireSupabase().auth.setSession(tokens);
-            if (error) throw error;
-          },
+          setSession: setAppSession,
         });
       },
       async resetPassword(email) {
@@ -131,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
     }),
-    [session, loading],
+    [session, loading, finishingGoogle, googleReturnError],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

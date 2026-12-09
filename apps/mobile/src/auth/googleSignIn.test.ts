@@ -1,4 +1,6 @@
 import {
+  completeGoogleSignIn,
+  googleAuthUrl,
   GOOGLE_FAILED,
   GOOGLE_IN_PROGRESS,
   GoogleSignInError,
@@ -170,5 +172,43 @@ describe("parseCallbackUrl", () => {
 describe("googleSignInErrorMessage", () => {
   it("shows a GoogleSignInError's message as-is", () => {
     expect(googleSignInErrorMessage(new GoogleSignInError("Shown"))).toBe("Shown");
+  });
+});
+
+// The web build runs these two steps on either side of leaving the page for Google.
+describe("web sign-in steps", () => {
+  const WEB_REDIRECT = "https://app.example.net/auth/callback";
+
+  it("googleAuthUrl returns the PKCE Google URL without opening anything", async () => {
+    const { deps, signInWithOAuth } = setup();
+    const oauth = deps.createOAuthAuth();
+    await expect(googleAuthUrl(oauth, WEB_REDIRECT)).resolves.toBe(GOOGLE_URL);
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: WEB_REDIRECT, skipBrowserRedirect: true },
+    });
+    expect(deps.openAuthSession).not.toHaveBeenCalled();
+  });
+
+  it("completeGoogleSignIn exchanges the code the page came back with", async () => {
+    const { deps, exchangeCodeForSession } = setup();
+    const result = await completeGoogleSignIn(deps.createOAuthAuth(), `${WEB_REDIRECT}?code=web-code`, {
+      redirectUrl: WEB_REDIRECT,
+      setSession: deps.setSession,
+    });
+    expect(result).toBe("signed-in");
+    expect(exchangeCodeForSession).toHaveBeenCalledWith("web-code");
+    expect(deps.setSession).toHaveBeenCalledWith(session);
+  });
+
+  it("completeGoogleSignIn refuses a URL that isn't the redirect URL", async () => {
+    const { deps, exchangeCodeForSession } = setup();
+    await expect(
+      completeGoogleSignIn(deps.createOAuthAuth(), "https://evil.example/auth/callback?code=x", {
+        redirectUrl: WEB_REDIRECT,
+        setSession: deps.setSession,
+      }),
+    ).rejects.toMatchObject({ code: "unexpected_redirect" });
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
   });
 });

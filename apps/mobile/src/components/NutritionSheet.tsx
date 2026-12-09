@@ -1,7 +1,7 @@
 import type { MealLogInput, NutrientKey } from "@csc-3100-ama/shared";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useStyles, type Palette } from "../theme";
+import { appColumn, useStyles, type Palette } from "../theme";
 import { PrimaryButton } from "./FormFields";
 import { Icon } from "./Icon";
 import type { IconName } from "./iconPaths";
@@ -136,6 +136,7 @@ const makeStyles = (_p: Palette) =>
       backgroundColor: "rgba(15, 19, 17, 0.85)",
     },
     sheet: {
+      ...appColumn,
       maxHeight: "85%",
       paddingTop: 12,
       paddingHorizontal: 24,
