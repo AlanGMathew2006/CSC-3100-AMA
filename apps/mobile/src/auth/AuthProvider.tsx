@@ -15,6 +15,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Platform } from "react-native";
 import { WEB_URL } from "../config";
 import {
   createOAuthClient,
@@ -25,13 +26,18 @@ import {
 import { signInWithGoogle, type GoogleSignInResult } from "./googleSignIn";
 
 // polyprovision://auth/callback in a development or store build, exp://<host>:<port>/--/auth/callback
-// in Expo Go. Each must be in the Supabase project's Redirect URLs (see the README).
+// in Expo Go, <site>/auth/callback on the web. Each must be in the Supabase project's Redirect URLs
+// (see the README).
 export const GOOGLE_REDIRECT_URL = Linking.createURL("auth/callback");
 if (__DEV__) {
   // Copy this exact value into Supabase Redirect URLs. If it isn't listed, Supabase sends the
   // browser to the Site URL instead (often localhost, which the phone can't open).
   console.log(`[Google sign-in] redirect URL: ${GOOGLE_REDIRECT_URL}`);
 }
+// On the web, Google sign-in opens in a popup that comes back to this app at GOOGLE_REDIRECT_URL.
+// There this hands the callback URL to the waiting window and closes the popup (elsewhere it
+// does nothing).
+if (Platform.OS === "web") WebBrowser.maybeCompleteAuthSession();
 
 interface AuthContextValue {
   user: User | null;
