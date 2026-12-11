@@ -54,6 +54,7 @@ Actions). More in [TESTING.md](./TESTING.md).
 
 ## More documentation
 
+- [Figma UI/UX Prototype](https://www.figma.com/design/DtDQLO2tD5tRSg4uKqdi5C/Campus-Provision---Wireframes-----Prototype?node-id=0-1&t=FDRAZVaRd2vh45Ab-1): Clickable UI prototype of the app screens. Last updated in October
 - [SRD.md](./SRD.md): requirements, architecture, traceability and AI usage
 - [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md): AWS cloud architecture (S3, CloudFront, ECS Fargate) and how it was set up
 - [TESTING.md](./TESTING.md): test tools, levels and how to run them
