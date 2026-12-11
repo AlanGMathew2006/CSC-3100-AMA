@@ -39,7 +39,7 @@ _<u>REPOSITORY.)</u>_
 |**2026-11-17**<br>**Aarav Babel**<br>Filled in the traceability matrix, REST endpoints, non-functional requirements, data requirements, UML diagram and section 8 (AI usage) from the current code.|
 |**2026-11-17**<br>**Aarav Babel**<br>Updated the US-08 traceability row for the new allergen and avoided-food settings in onboarding and the Profile page, and changed the table of contents entry to PostgreSQL.|
 |**2026-11-28**<br>**Aarav Babel**<br>Added the iOS app to the system architecture and diagram, added iOS files to the traceability matrix (US-01 to US-09), linked TESTING.md in a testing and verification section, checked the endpoint table against `backend.ts`, and updated section 8 for Sprint 5.|
-|**2026-12-11**<br>**Alan Mathew**<br>Updated US-01, US-02, US-05, US-06 and US-08 (acceptance criteria, functional requirements and traceability) for meal log refunds, the Dining Dollars period, the spending-pace warning, meal reminders, the Profile sections and the Explore Locations tab. Added the notification endpoints, the display name and budget period checks, the cloud deployment and my part of section 8.|
+|**(2026-12-08)-(2026-12-11)**<br>**Alan Mathew**<br>Updated US-01, US-02, US-05, US-06 and US-08 (acceptance criteria, functional requirements and traceability) for meal log refunds, the Dining Dollars period, the spending-pace warning, meal reminders, the Profile sections and the Explore Locations tab. Added the notification endpoints, the display name and budget period checks, the cloud deployment and my part of section 8.|
 
 
 
@@ -347,7 +347,7 @@ flowchart LR
 
 # **A.** **<u>5.1 WIREFRAMES / MOCKUPS</u>** 
 
-See screenshots in the presentation.
+- [Figma UI Prototype](https://www.figma.com/design/DtDQLO2tD5tRSg4uKqdi5C/Campus-Provision---Wireframes-----Prototype?t=FDRAZVaRd2vh45Ab-1)
 
 # **6.** **<u>DATA REQUIREMENTS</u>** 
 
