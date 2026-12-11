@@ -10,3 +10,7 @@ npm-debug.log*
 # The iOS app is not part of the web or API images. npm ci works without it
 # (its dependencies are not installed), and it keeps the build context small.
 apps/mobile
+# Terraform (its .terraform provider download is ~800 MB) and test output are never part of an image.
+infra
+apps/web/test-results
+apps/web/playwright-report

@@ -55,6 +55,7 @@ Actions). More in [TESTING.md](./TESTING.md).
 ## More documentation
 
 - [SRD.md](./SRD.md): requirements, architecture, traceability and AI usage
+- [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md): AWS cloud architecture (S3, CloudFront, ECS Fargate) and how it was set up
 - [TESTING.md](./TESTING.md): test tools, levels and how to run them
 - [data/DATA_TODO.md](./data/DATA_TODO.md): menu data that still needs a human
 - [docs/notes/](./docs/notes/): sprint and iOS phase notes
@@ -184,9 +185,16 @@ app), not in the app.
 On a phone, `localhost` is the phone itself, so `EXPO_PUBLIC_API_URL`
 must be this computer's LAN IP address, for example
 `http://192.168.1.20:8000` (find it with `ipconfig getifaddr en0` on
-macOS). This is needed until the backend is deployed (#23). If the
+macOS). Alternatively, point `EXPO_PUBLIC_API_URL` at the deployed API,
+`https://d3fb0orvkk0gia.cloudfront.net`. If the
 phone can't reach the API, check that the firewall allows incoming
 connections on port 8000. Restart Expo after changing `.env`.
+
+The app is also hosted as a website at
+https://d3fb0orvkk0gia.cloudfront.net; students can add it to their
+home screen. `npm run export:web --workspace=apps/mobile` builds it into
+`apps/mobile/dist`. The hosting is described in
+[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
 
 Checks: `npm run typecheck:mobile`, `npm run lint:mobile`,
 `npm run test:mobile` and `npm run check:mobile-deps` from the

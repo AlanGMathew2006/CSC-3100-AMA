@@ -9,7 +9,7 @@ import { createBottomTabNavigator, type BottomTabScreenProps } from "@react-navi
 import { createNativeStackNavigator, type NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as Notifications from "expo-notifications";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { BottomTabBar } from "../components/BottomTabBar";
 import { ToastProvider } from "../components/Toast";
 import { configureReminderNotifications, syncReminderNotifications } from "../lib/reminderNotifications";
@@ -69,6 +69,11 @@ function useMealReminderNotifications(ready: boolean) {
     if (ready && tab === "Explore" && navigation.isReady()) navigation.navigate("Explore", { screen: "ExploreMain" });
   }, [ready, response]);
 }
+// The web build has no phone notifications (expo-notifications throws there and would blank the
+// app), so it skips them; reminders still show in the in-app notification list. Platform.OS never
+// changes while the app runs, so every render calls the same hook.
+const useReminders: (ready: boolean) => void =
+  Platform.OS === "web" ? () => {} : useMealReminderNotifications;
 const HomeNav = createNativeStackNavigator<HomeStackParams>();
 const ExploreNav = createNativeStackNavigator<ExploreStackParams>();
 const SavedNav = createNativeStackNavigator<SavedStackParams>();
@@ -243,7 +248,7 @@ export function MainTabs({
     [palette.pageBg],
   );
   const [ready, setReady] = useState(false);
-  useMealReminderNotifications(ready);
+  useReminders(ready);
   return (
     <ToastProvider>
       <NavigationContainer theme={theme} ref={navigation} onReady={() => setReady(true)}>

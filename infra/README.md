@@ -14,13 +14,20 @@ This foundation establishes:
 
 This configuration intentionally creates no AWS resources yet.
 
-## Planned Sprint 5 resources
+## Sprint 5 deployment
 
-- S3 and CloudFront for the React frontend
-- ECR for the Express API Docker image
-- ECS Fargate for the Express API
-- IAM roles and policies
-- CloudWatch logs, monitoring, and alarms
+The Sprint 5 AWS resources were created by hand in the AWS Console,
+not with this Terraform:
+
+- S3 and CloudFront for the mobile app's web build (Expo web export)
+- ECR, ECS Fargate and an Application Load Balancer for the Express API
+- IAM task execution role and security groups
+- CloudWatch Logs
+
+They are documented in [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
+Don't add Terraform for these resources without importing the existing
+ones first (`terraform import`). Otherwise Terraform would try to create
+duplicates with the same names.
 
 ## Validate locally
 

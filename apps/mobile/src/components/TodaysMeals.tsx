@@ -9,7 +9,7 @@ import {
 } from "@csc-3100-ama/shared";
 import { useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { radii, useStyles, type Palette } from "../theme";
+import { appColumn, radii, useStyles, type Palette } from "../theme";
 import { Helper, LinkText, PrimaryButton, SecondaryButton } from "./FormFields";
 import { Text } from "./Text";
 
@@ -153,7 +153,7 @@ const makeStyles = (p: Palette) =>
     details: { fontSize: 11, color: p.muted },
     remove: { fontSize: 11, fontWeight: "700", color: p.link },
     backdrop: { flex: 1, justifyContent: "center", padding: 16, backgroundColor: "rgba(15, 19, 17, 0.85)" },
-    dialog: { gap: 12, padding: 24, borderRadius: radii.card, backgroundColor: "#ffffff" },
+    dialog: { ...appColumn, gap: 12, padding: 24, borderRadius: radii.card, backgroundColor: "#ffffff" },
     title: { fontSize: 16, fontWeight: "700", color: "#154734" },
     detail: { fontSize: 13, lineHeight: 19.5, color: "#24302b" },
     actions: { flexDirection: "row", gap: 10 },

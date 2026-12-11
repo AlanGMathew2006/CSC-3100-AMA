@@ -1,8 +1,8 @@
-import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { Page } from "../components/Page";
 import { PrimaryButton } from "../components/FormFields";
 import { Text } from "../components/Text";
-import { radii, useStyles, type Palette } from "../theme";
+import { radii, useAppWidth, useStyles, type Palette } from "../theme";
 
 // WelcomePage on the web: the campus illustration, the headline, Get started and Sign in.
 export function WelcomeScreen({
@@ -14,8 +14,7 @@ export function WelcomeScreen({
 }) {
   const styles = useStyles(makeStyles);
   // The picture fills the width inside the 24px side padding, keeping its 1152x928 shape.
-  const { width } = useWindowDimensions();
-  const imageWidth = width - 48;
+  const imageWidth = useAppWidth() - 48;
   return (
     <Page contentStyle={styles.content}>
       <View style={styles.hero}>

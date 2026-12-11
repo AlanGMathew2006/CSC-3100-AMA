@@ -27,3 +27,24 @@ If the check fails after you add or upgrade a package: run
 `npm ls react`, make the new package use the pinned versions (or pin its
 peer), delete `node_modules` and run `npm install`, then `npm run check:mobile-deps`
 and `npx expo-doctor` until both pass. Never edit `package-lock.json` by hand.
+
+## Web build
+
+The same app runs in a browser (it's hosted on AWS; see
+[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)).
+
+- `npm run export:web --workspace=apps/mobile` builds it into `dist/` using
+  `.env.production`. That file isn't committed; set `EXPO_PUBLIC_API_URL` to
+  the CloudFront address.
+- `public/` holds the web page template (`index.html`), the manifest and
+  icons. These let students add the app to the home screen and open it
+  full screen.
+- Web-only code is gated with `Platform.OS === "web"`. Expo replaces that
+  check at build time, so Jest (which runs as iOS) can't reach web branches.
+  Check them in a browser against the export.
+- Things that differ on the web:
+  - Google sign-in sends the whole page to Google and back instead of opening
+    a popup (`src/auth/AuthProvider.tsx`).
+  - Meal reminders are off.
+  - The app is a centred column up to 560px wide (`src/theme/layout.ts`).
+  - The browser's top bar colour follows the light or dark theme (`App.tsx`).

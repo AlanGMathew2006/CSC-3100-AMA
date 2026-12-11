@@ -10,6 +10,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 //    fires SIGNED_IN; the AuthProvider and the onboarding check take it from there.
 // Only the PKCE client is used for steps 1-3, so the app client keeps the flow its email links
 // (confirmation, password reset on the web page) depend on. Tokens never travel in the redirect URL.
+// The web build does step 2 by leaving the page for Google instead (mobile browsers block or
+// orphan a popup); it runs step 1 before leaving and steps 3-4 when the page loads again at
+// redirectUrl (AuthProvider), with the verifier kept in the tab's sessionStorage in between.
 
 export type GoogleSignInResult = "signed-in" | "cancelled";
 
@@ -74,11 +77,11 @@ function callbackError(params: Record<string, string>): GoogleSignInError {
   return new GoogleSignInError(known === generic ? GOOGLE_FAILED : known, code);
 }
 
-export async function signInWithGoogle(deps: GoogleSignInDeps): Promise<GoogleSignInResult> {
-  const oauth = deps.createOAuthAuth();
+// Step 1: the Google URL for this attempt; `oauth` keeps its code verifier.
+export async function googleAuthUrl(oauth: OAuthAuth, redirectUrl: string): Promise<string> {
   const { data, error } = await oauth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: deps.redirectUrl, skipBrowserRedirect: true },
+    options: { redirectTo: redirectUrl, skipBrowserRedirect: true },
   });
   if (error) throw error;
   if (!data?.url) throw new GoogleSignInError(GOOGLE_FAILED);
@@ -87,13 +90,29 @@ export async function signInWithGoogle(deps: GoogleSignInDeps): Promise<GoogleSi
   if (!/[?&]code_challenge_method=s256(&|$)/i.test(data.url)) {
     throw new GoogleSignInError(GOOGLE_FAILED, "weak_pkce_challenge");
   }
+  return data.url;
+}
 
-  const result = await deps.openAuthSession(data.url, deps.redirectUrl);
+export async function signInWithGoogle(deps: GoogleSignInDeps): Promise<GoogleSignInResult> {
+  const oauth = deps.createOAuthAuth();
+  const url = await googleAuthUrl(oauth, deps.redirectUrl);
+
+  const result = await deps.openAuthSession(url, deps.redirectUrl);
   if (result.type === "cancel" || result.type === "dismiss") return "cancelled";
   if (result.type === "locked") throw new GoogleSignInError(GOOGLE_IN_PROGRESS, "locked");
   if (result.type !== "success" || !result.url) throw new GoogleSignInError(GOOGLE_FAILED);
 
-  const params = parseCallbackUrl(result.url, deps.redirectUrl);
+  return completeGoogleSignIn(oauth, result.url, deps);
+}
+
+// Steps 3-4: checks the URL Google/Supabase came back with and exchanges its code (with the
+// verifier `oauth` kept since step 1) for a session, which goes to the app's client.
+export async function completeGoogleSignIn(
+  oauth: OAuthAuth,
+  callbackUrl: string,
+  deps: Pick<GoogleSignInDeps, "redirectUrl" | "setSession">,
+): Promise<GoogleSignInResult> {
+  const params = parseCallbackUrl(callbackUrl, deps.redirectUrl);
   if (!params) throw new GoogleSignInError(GOOGLE_FAILED, "unexpected_redirect");
   // Declining on Google's consent screen comes back as access_denied with no Supabase code.
   if (params.error === "access_denied" && !params.error_code) return "cancelled";

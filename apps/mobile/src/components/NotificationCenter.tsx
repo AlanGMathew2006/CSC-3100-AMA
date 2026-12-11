@@ -9,7 +9,7 @@ import {
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useNotifications } from "../hooks/useNotifications";
-import { radii, useStyles, useTheme, type Palette } from "../theme";
+import { appColumn, radii, useStyles, useTheme, type Palette } from "../theme";
 import type { AppTab, NavigateTo } from "./BottomTabBar";
 import { Helper, LinkText } from "./FormFields";
 import { Icon } from "./Icon";
@@ -173,7 +173,7 @@ const makeStyles = (p: Palette) =>
     },
     badgeText: { fontSize: 10, fontWeight: "800", color: "#ffffff" },
     backdrop: { flex: 1, justifyContent: "flex-end", padding: 16, backgroundColor: "rgba(15, 19, 17, 0.85)" },
-    sheet: { maxHeight: "85%", gap: 12, padding: 20, borderRadius: radii.card, backgroundColor: p.surface },
+    sheet: { ...appColumn, maxHeight: "85%", gap: 12, padding: 20, borderRadius: radii.card, backgroundColor: p.surface },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
     title: { fontSize: 17, fontWeight: "800", color: p.mode === "dark" ? p.gold : p.heading },
     body: { gap: 10 },
