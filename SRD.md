@@ -39,6 +39,7 @@ _<u>REPOSITORY.)</u>_
 |**2026-11-17**<br>**Aarav Babel**<br>Filled in the traceability matrix, REST endpoints, non-functional requirements, data requirements, UML diagram and section 8 (AI usage) from the current code.|
 |**2026-11-17**<br>**Aarav Babel**<br>Updated the US-08 traceability row for the new allergen and avoided-food settings in onboarding and the Profile page, and changed the table of contents entry to PostgreSQL.|
 |**2026-11-28**<br>**Aarav Babel**<br>Added the iOS app to the system architecture and diagram, added iOS files to the traceability matrix (US-01 to US-09), linked TESTING.md in a testing and verification section, checked the endpoint table against `backend.ts`, and updated section 8 for Sprint 5.|
+|**2026-12-11**<br>**Alan Mathew**<br>Updated US-01, US-02, US-05, US-06 and US-08 (acceptance criteria, functional requirements and traceability) for meal log refunds, the Dining Dollars period, the spending-pace warning, meal reminders, the Profile sections and the Explore Locations tab. Added the notification endpoints, the display name and budget period checks, the cloud deployment and my part of section 8.|
 
 
 
@@ -89,14 +90,14 @@ These stories describe the connected student experience: a student can review th
 
 |ID|USER STORY|FIRST AUTHOR|PRIORITY|
 |---|---|---|---|
-|US-01|As a Cal Poly student with a dining plan, I want to view my current dining dollar balance so that I know how much I can spend on food.|Alan Mathew|1<br>**iOS:** `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen; `apps/mobile/src/screens/ProfileScreen.tsx` ProfileScreen; `apps/mobile/src/hooks/useDashboard.ts` useDashboard; `packages/shared/src/api-client.ts` fetchDashboard, fetchProfile, updateProfile.|
-|US-02|As a student with specific nutritional needs, I want to edit nutritional filters so that recommendations reflect my preferences.|Aarav Babel|2<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen; `apps/mobile/src/screens/ProfileScreen.tsx` ProfileScreen; `packages/shared/src/api-client.ts` completeOnboarding, updatePreferences, fetchPreferences; `packages/shared/src/onboarding.ts` (form rules shared with the web).|
+|US-01|As a Cal Poly student with a dining plan, I want to view my current dining dollar balance so that I know how much I can spend on food.|Alan Mathew|1<br>**iOS:** `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen (balance and today's meals); `apps/mobile/src/components/TodaysMeals.tsx` TodaysMeals (remove a meal logged by mistake, which refunds its Dining Dollars); `apps/mobile/src/screens/ProfileSectionScreen.tsx` ProfileSectionScreen (Dining Dollars section); `apps/mobile/src/hooks/useDashboard.ts` useDashboard; `packages/shared/src/api-client.ts` fetchDashboard, fetchProfile, updateProfile, deleteMealLog.|
+|US-02|As a student with specific nutritional needs, I want to edit nutritional filters so that recommendations reflect my preferences.|Aarav Babel|2<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen; `apps/mobile/src/screens/ProfileSectionScreen.tsx` ProfileSectionScreen (Nutrition targets and Goals & diet sections); `packages/shared/src/api-client.ts` completeOnboarding, saveGoals, updatePreferences, fetchPreferences; `packages/shared/src/onboarding.ts` and `packages/shared/src/profile-sections.ts` (form rules shared with the web).|
 |US-03|As a student who wants to make informed meal choices, I want to receive food recommendations based on my nutritional filters and dining dollar balance so that I can improve my nutrition while using my dining dollars effectively.|Max Plankar|3<br>**iOS:** `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen; `apps/mobile/src/hooks/useRecommendations.ts` useRecommendations; `packages/shared/src/api-client.ts` fetchRecommendations.|
 |US-04|As a student comparing dining options, I want to view the nutrition and dining dollar cost of each recommended item so that I can choose a meal that fits my needs and budget.|Max Plankar|4<br>**iOS:** `apps/mobile/src/screens/RecommendationDetailScreen.tsx` RecommendationDetailScreen; `apps/mobile/src/screens/MealDetailScreen.tsx` MealDetailScreen; `apps/mobile/src/components/NutritionSheet.tsx` NutritionSheet; `apps/mobile/src/components/MealCard.tsx` MealCard.|
-|US-05|As a student choosing where to eat, I want to filter recommendations by dining location so that I can find suitable options at a convenient campus location.|Max Plankar|5<br>**iOS:** `apps/mobile/src/screens/ExploreScreen.tsx` ExploreScreen (location filter and Open now); `apps/mobile/src/hooks/useRecommendations.ts` useRecommendations.|
-|US-06|As a student managing a limited dining budget, I want to set a target amount of dining dollars to spend per day so that I can pace my spending throughout the quarter.|Aarav Babel|6<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen; `apps/mobile/src/screens/ProfileScreen.tsx` ProfileScreen (daily target); `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen (spending progress).|
+|US-05|As a student choosing where to eat, I want to filter recommendations by dining location so that I can find suitable options at a convenient campus location.|Max Plankar|5<br>**iOS:** `apps/mobile/src/screens/ExploreScreen.tsx` ExploreScreen (Meals tab with filters and Open now, Locations tab); `apps/mobile/src/screens/LocationScreen.tsx` LocationScreen (one location's menu); `apps/mobile/src/hooks/useRecommendations.ts` useRecommendations.|
+|US-06|As a student managing a limited dining budget, I want to set a target amount of dining dollars to spend per day so that I can pace my spending throughout the quarter.|Aarav Babel|6<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen and `apps/mobile/src/screens/ProfileSectionScreen.tsx` ProfileSectionScreen (daily target and Dining Dollars period, with `apps/mobile/src/components/BudgetPeriodFields.tsx` BudgetPeriodFields); `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen (spending progress); `apps/mobile/src/components/NotificationCenter.tsx` NotificationCenter (spending-pace warning).|
 |US-07|As a student trying to meet my nutrition goals, I want to see how closely a recommended meal matches my calorie and macronutrient targets so that I can compare recommendations more effectively.|Aarav Babel|7<br>**iOS:** `apps/mobile/src/components/MacroMatchSummary.tsx` MacroMatchSummary; used in `DashboardScreen.tsx`, `RecommendationDetailScreen.tsx` and `MealDetailScreen.tsx` (all in `apps/mobile/src/screens/`).|
-|US-08|As a student with dietary restrictions, I want to exclude foods containing allergens or ingredients I avoid so that recommendations are safe to eat.|Alan Mathew|8<br>**iOS:** `apps/mobile/src/components/AvoidancePicker.tsx` AvoidancePicker, used in `apps/mobile/src/screens/OnboardingScreen.tsx` and `ProfileScreen.tsx`; `apps/mobile/src/screens/MealDetailScreen.tsx` MealDetailScreen (Allergens section, "Allergen info unavailable").|
+|US-08|As a student with dietary restrictions, I want to exclude foods containing allergens or ingredients I avoid so that recommendations are safe to eat.|Alan Mathew|8<br>**iOS:** `apps/mobile/src/components/AvoidancePicker.tsx` AvoidancePicker, used in `apps/mobile/src/screens/OnboardingScreen.tsx` and `ProfileSectionScreen.tsx` (Allergens & avoided foods section); `apps/mobile/src/screens/MealDetailScreen.tsx` MealDetailScreen (Allergens section, "Allergen info unavailable").|
 |US-09|As a student, I want to save favorite meals so that I can quickly find dining options I enjoyed before.|Alan Mathew|9<br>**iOS:** `apps/mobile/src/hooks/useSavedMeals.ts` useSavedMeals; `apps/mobile/src/screens/SavedScreen.tsx` SavedScreen; `apps/mobile/src/screens/MealDetailScreen.tsx` and `ExploreScreen.tsx` (bookmark); `packages/shared/src/api-client.ts` fetchSavedMeals, saveMeal, unsaveMeal.|
 
 ## **2.1 ACCEPTANCE CRITERIA**
@@ -105,6 +106,7 @@ These stories describe the connected student experience: a student can review th
 
 - **Given** a student has access to the Campus Provision Tracker, **when** the student opens their dining balance, **then** the system displays the student's current dining dollar amount.
 - **Given** the dining dollar amount is unavailable, **when** the student requests the balance, **then** the system clearly indicates that the balance could not be retrieved instead of displaying an invented amount.
+- **Given** a student logged a meal by mistake, **when** the student removes it from today's meals, **then** the system refunds the Dining Dollars it charged and updates the balance and the day's totals.
 
 ### **US-02: Edit nutritional filters**
 
@@ -130,6 +132,8 @@ These stories describe the connected student experience: a student can review th
 
 - **Given** a student is managing their dining budget, **when** the student enters a daily dining dollar target, **then** the system saves and displays that target for use in future recommendations.
 - **Given** a student has an active daily dining dollar target, **when** recommendations are generated, **then** the system uses that target to help pace the student's spending throughout the quarter.
+- **Given** a student has entered a Dining Dollars period (a Cal Poly term or custom dates), **when** the student sets a daily target, **then** the system suggests a daily amount from the balance and the days left in the period.
+- **Given** budget alerts are on and the student's recent spending would use up the balance before the period ends, **when** the app checks for notifications, **then** the system shows a spending-pace warning that is labeled as an estimate from tracked spending.
 
 ### **US-07: Compare meal alignment to nutrition targets**
 
@@ -166,12 +170,12 @@ _THE SYSTEM SHALL..._
 
 |ID|REQUIREMENT|PRIORITY|
 |---|---|---|
-|FR-01|The system shall display the student's current dining dollar balance.|1|
-|FR-02|The system shall allow the student to create and edit nutritional filters.|2|
+|FR-01|The system shall display the student's current dining dollar balance and refund the Dining Dollars of a meal log the student removes.|1|
+|FR-02|The system shall allow the student to create and edit nutritional filters and nutrition targets.|2|
 |FR-03|The system shall generate food recommendations using the student's nutritional filters and dining dollar balance.|3|
 |FR-04|The system shall display available nutritional information and dining dollar cost for each recommended item.|4|
 |FR-05|The system shall allow the student to filter recommendations by dining location.|5|
-|FR-06|The system shall allow the student to set a daily dining dollar target for pacing spending throughout the quarter.|6|
+|FR-06|The system shall allow the student to set a daily dining dollar target for pacing spending throughout the quarter, suggest a daily amount from a Dining Dollars period, and warn the student when their spending pace may use up the balance early.|6|
 |FR-07|The system shall indicate how closely each recommended meal matches the student's calorie and macronutrient targets.|7|
 |FR-08|The system shall allow the student to exclude recommended foods containing specified allergens or avoided ingredients.|8|
 |FR-09|The system shall allow the student to save and view favorite meals.|9|
@@ -182,7 +186,7 @@ _THE SYSTEM SHALL..._
 
 - **<u>INTEGRITY:</u>** Bad data is rejected before it is stored or shown.
 
-   - **`O`** The API checks request bodies before saving them: numeric fields must be non-negative numbers, onboarding numbers must be whole numbers, list fields must be arrays of short strings, `theme` must be light or dark, and a meal log needs a name (`validate`, `validateIntegers`, `validateStringArrays`, `validatePreferenceSettings` in `packages/express-backend/backend.ts`). Bad input returns HTTP 400 with an error message.
+   - **`O`** The API checks request bodies before saving them: numeric fields must be non-negative numbers, onboarding numbers must be whole numbers, list fields must be arrays of short strings, `theme` must be light or dark, a meal log needs a name, the display name must be 1 to 60 characters, a Dining Dollars period needs all three fields with real dates in order, meal reminder days and times must be valid, and the notifications time zone must be a real IANA time zone (`validate`, `validateIntegers`, `validateStringArrays`, `validatePreferenceSettings`, `validateDisplayName`, `validateBudgetPeriod` in `packages/express-backend/backend.ts`, using `budgetPeriodProblem`, `displayNameProblem` and `reminderSettingsProblem` from `packages/shared`). Bad input returns HTTP 400 with an error message.
 
    - **`O`** The database also checks values (for example `check (dining_dollars_balance >= 0)`, non-negative nutrition and prices, theme values) in `packages/express-backend/supabase/schema.sql`.
 
@@ -192,7 +196,9 @@ _THE SYSTEM SHALL..._
 
    - **`O`** Missing prices, serving times and nutrition values are left blank in the data files and are never guessed; the app shows "unavailable" for them. Items that are free with a meal may not be priced at $0.
 
-   - **`O`** Errors from the API or Supabase are caught and shown to the user as a message with a Retry button on the data screens. Supabase sign-in errors are mapped to safe messages (`authErrorMessage` in `apps/web/src/lib/authErrors.ts`).
+   - **`O`** Errors from the API or Supabase are caught and shown to the user as a message with a Retry button on the data screens. Supabase sign-in errors are mapped to safe messages (`authErrorMessage` in `packages/shared/src/auth-errors.ts`, used by the web and iOS apps).
+
+   - **`O`** Removing a meal log refunds its charge once, in the same database transaction (`delete_meal_log` in `schema.sql`), and the log is kept with `deleted_at` instead of being deleted. The spending-pace warning is labeled as an estimate from tracked spending, never the official Cal Poly balance.
 
 - **<u>SECURITY:</u>** Sign-in is handled by Supabase Auth.
 
@@ -202,15 +208,19 @@ _THE SYSTEM SHALL..._
 
    - **`O`** The backend talks to the database as the signed-in user, so Row Level Security applies. `schema.sql` enables RLS on every table: users can only read and change their own profile, goals, preferences, meal logs and saved meals, and menu data (locations, meals, offerings, combos) is read-only for signed-in users. Only the protected import scripts use the service-role key.
 
-   - **`O`** Credentials come from environment variables (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGIN`, and the `VITE_` variables for the web app). `.env` files are git-ignored. The client only gets the publishable key, never the service-role key.
+   - **`O`** Credentials come from environment variables (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGIN`, the `VITE_` variables for the web app and the `EXPO_PUBLIC_` variables for the mobile app). `.env` files are git-ignored. The client only gets the publishable key, never the service-role key.
 
    - **`O`** The API only accepts browser requests from the origins listed in `CORS_ORIGIN`.
+
+   - **`O`** Continue with Google uses Supabase OAuth with PKCE, so only the app that started the sign-in can exchange the returned code for a session (`apps/mobile/src/auth/googleSignIn.ts`).
+
+   - **`O`** In the cloud deployment the S3 bucket with the web build is private and only CloudFront can read it; security groups let only CloudFront reach the load balancer and only the load balancer reach the API container (`docs/DEPLOYMENT.md`).
 
 - **<u>USABILITY</u>:**
 
    - **`O`** Mobile-first layout with a bottom navigation bar, kept readable at narrow phone widths and on desktop (checked by the browser smoke tests in `apps/web/e2e`).
 
-   - **`O`** Values that are not known say "unavailable" instead of 0 or a dash. Calories and grams are shown as whole numbers. A missing price says "Free with a meal", "Combo only" or "Price unavailable" (`apps/web/src/lib/format.ts`, `priceText` in `apps/web/src/lib/mealLog.ts`).
+   - **`O`** Values that are not known say "unavailable" instead of 0 or a dash. Calories and grams are shown as whole numbers. A missing price says "Free with a meal", "Combo only" or "Price unavailable" (`packages/shared/src/format.ts`, `priceText` in `packages/shared/src/mealLog.ts`).
 
    - **`O`** Every recommendation has a short one-line explanation and a Macro Match score (0-100) with a breakdown per macro.
 
@@ -224,23 +234,29 @@ _THE SYSTEM SHALL..._
 
    - **`O`** Recommendations are computed on the server by a deterministic optimizer, so the same inputs always give the same result.
 
+   - **`O`** The Profile tab is split into sections (Name, Dining Dollars, Nutrition targets, Goals & diet, Allergens & avoided foods, Where you eat, Meal reminders), each edited on its own page with a summary on the Profile tab (`packages/shared/src/profile-sections.ts`).
+
+   - **`O`** A notification bell on Home shows the spending-pace warning and meal reminders. On the phone, meal reminders are also scheduled as local notifications (`apps/mobile/src/lib/reminderNotifications.ts`).
+
+   - **`O`** The mobile app also runs in a phone browser and can be added to the home screen, where it opens full screen; on wider screens it stays a centered column (`apps/mobile/src/theme/layout.ts`).
+
 # **<u>5. SYSTEM ARCHITECTURE</u>** 
 
 - **<u>REST ENDPOINTS:</u>** METHOD | URL | DESCRIPTION. All routes are in `packages/express-backend/backend.ts`. Every `/api/...` route needs a signed-in user (`Authorization: Bearer <Supabase access token>`, otherwise 401). Only `GET /health` is public. Errors return JSON `{ "error": "..." }`.
 
    - **`O`** GET | /health | Health check, returns `{ "status": "ok" }`. No sign-in needed.
 
-   - **`O`** GET | /api/profile | The signed-in student's profile (Dining Dollar balance, daily spending target, onboarding status). Needs sign-in.
+   - **`O`** GET | /api/profile | The signed-in student's profile (display name, Dining Dollar balance, daily spending target, Dining Dollars period, onboarding status). Needs sign-in.
 
-   - **`O`** PATCH | /api/profile | Updates the balance and/or daily spending target. Needs sign-in.
+   - **`O`** PATCH | /api/profile | Updates the display name, balance, daily spending target and/or Dining Dollars period (all three period fields or none). Needs sign-in.
 
    - **`O`** GET | /api/goals | The student's calorie, protein, carbohydrate and fat targets. Needs sign-in.
 
    - **`O`** PUT | /api/goals | Creates or updates the nutrition targets (whole numbers of 0 or more; only the fields sent change). Used by onboarding and the Profile tab. Needs sign-in.
 
-   - **`O`** POST | /api/onboarding/complete | Saves balance, daily target, nutrition targets, priorities, dietary restrictions and preferred locations, and marks onboarding done. Needs sign-in.
+   - **`O`** POST | /api/onboarding/complete | Saves balance, daily target, nutrition targets, priorities, dietary restrictions, preferred locations and the optional Dining Dollars period, and marks onboarding done. Needs sign-in.
 
-   - **`O`** GET | /api/preferences | The student's dietary restrictions, allergens, cuisine and location preferences, excluded foods, priorities, budget alerts and theme. Needs sign-in.
+   - **`O`** GET | /api/preferences | The student's dietary restrictions, allergens, cuisine and location preferences, excluded foods, priorities, budget alerts, theme, and meal reminder days and times. Needs sign-in.
 
    - **`O`** PUT | /api/preferences | Creates or replaces those preferences. Needs sign-in.
 
@@ -262,6 +278,10 @@ _THE SYSTEM SHALL..._
 
    - **`O`** DELETE | /api/meal-logs/:logId | Removes one of the student's meal logs added by mistake and refunds the Dining Dollars it charged; returns `{ refunded }`. The log is kept as a record (`deleted_at`) and no longer counts anywhere. 404 when the student has no such log or it was already removed. Needs sign-in.
 
+   - **`O`** GET | /api/notifications | Checks the spending pace and due meal reminders, creates or resolves the matching notifications, and returns the student's notifications; optional `tz` (an IANA time zone, default America/Los_Angeles). Needs sign-in.
+
+   - **`O`** PATCH | /api/notifications/:id | Marks one of the student's notifications read (`{ "read": true }`) or dismissed (`{ "dismissed": true }`); returns 204. Needs sign-in.
+
    - **`O`** GET | /api/saved-meals | Lists the student's saved (favorite) meals. Needs sign-in.
 
    - **`O`** PUT | /api/saved-meals/:mealId | Saves a meal as a favorite. Needs sign-in.
@@ -281,7 +301,8 @@ flowchart LR
 
   subgraph API["Express API (packages/express-backend)"]
     Routes["backend.ts<br/>routes + requireAuth + input checks"]
-    UserSvc["user-service.ts<br/>profile, goals, preferences,<br/>meal logs, saved meals, dashboard"]
+    UserSvc["user-service.ts<br/>profile, goals, preferences,<br/>meal logs and refunds, saved meals, dashboard"]
+    NotifSvc["notification-service.ts<br/>spending-pace warning,<br/>meal reminders"]
     MenuSvc["menu-service.ts<br/>menu, combos, availability"]
     RecSvc["recommendation-service.ts<br/>targets, budget, HiGHS optimizer,<br/>explanations"]
     Import["scripts/import-menu.ts<br/>scripts/apply-fill-in.ts"]
@@ -289,7 +310,7 @@ flowchart LR
 
   subgraph DB["Supabase (Auth + Postgres with RLS)"]
     Auth["auth.users"]
-    UserTables["profiles, user_goals,<br/>user_preferences,<br/>meal_logs, saved_meals"]
+    UserTables["profiles, user_goals,<br/>user_preferences,<br/>meal_logs, saved_meals,<br/>notifications"]
     MenuTables["dining_locations, meals,<br/>menu_offerings, menu_combos"]
   end
 
@@ -304,8 +325,10 @@ flowchart LR
   Routes --> UserSvc
   Routes --> MenuSvc
   Routes --> RecSvc
+  Routes --> NotifSvc
   Routes -->|"verify token"| Auth
   UserSvc --> UserTables
+  NotifSvc --> UserTables
   MenuSvc --> MenuTables
   RecSvc --> UserTables
   RecSvc --> MenuTables
@@ -314,7 +337,7 @@ flowchart LR
   Import -->|"service-role key"| MenuTables
 ```
 
-- **<u>IOS APP:</u>** `apps/mobile` is an Expo (React Native) app that is a second client of the same API and Supabase project. It signs in with Supabase email and password (session kept on the device), calls the API through `packages/shared/src/api-client.ts` (the same client the web app's `apps/web/src/lib/api.ts` uses: same endpoints and one refresh-and-retry on a 401), and has the same screens as the web app: Welcome, Log in (with Forgot password, which sends the same reset email and opens the web reset page), Sign up, onboarding, Home, recommended meal, Explore, meal and combo details, Saved and Profile. Pure logic (formatting, "unavailable" rules, filters, Macro Match helpers, meal log builders, dashboard numbers, form rules) lives in `packages/shared` and is used by both apps. It also offers Continue with Google through Supabase's browser OAuth with PKCE (return link `polyprovision://auth/callback`, `apps/mobile/src/auth/googleSignIn.ts`); email confirmation and reset links still open the web app. `apps/mobile/README.md` explains how the app keeps its own React 19 copy next to the web app's React 18.
+- **<u>IOS APP:</u>** `apps/mobile` is an Expo (React Native) app that is a second client of the same API and Supabase project. It signs in with Supabase email and password (session kept on the device), calls the API through `packages/shared/src/api-client.ts` (the same client the web app's `apps/web/src/lib/api.ts` uses: same endpoints and one refresh-and-retry on a 401), and has the same screens as the web app: Welcome, Log in (with Forgot password, which sends the same reset email and opens the web reset page), Sign up, onboarding, Home, recommended meal, Explore, meal and combo details, Saved and Profile. Profile is split into sections that are each edited on their own screen, and Home has a notification bell; meal reminders are also scheduled on the phone as local notifications with `expo-notifications`. Pure logic (formatting, "unavailable" rules, filters, Macro Match helpers, meal log builders, dashboard numbers, form rules) lives in `packages/shared` and is used by both apps. It also offers Continue with Google through Supabase's browser OAuth with PKCE (return link `polyprovision://auth/callback`, `apps/mobile/src/auth/googleSignIn.ts`); email confirmation and reset links still open the web app. `apps/mobile/README.md` explains how the app keeps its own React 19 copy next to the web app's React 18.
 
 - **<u>DEPLOYMENT:</u>** The Expo app is also exported as a website (`npm run export:web --workspace=apps/mobile`) and hosted on AWS in us-west-2, so students use it from a link and can add it to their phone's home screen instead of installing it from an app store. A private S3 bucket holds the web build and CloudFront serves it over HTTPS. CloudFront also forwards `/api/*` and `/health` to an Application Load Balancer, which sends them to the Express API running as one ECS Fargate task (image in ECR, logs in CloudWatch). The app and the API share one address, so no custom domain or cross-origin setup is needed. Security groups let only CloudFront reach the load balancer and only the load balancer reach the API. Supabase still hosts Auth and Postgres. The web app (`apps/web`) stays on Vercel. The diagram, services, setup steps, security and monitoring are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
@@ -368,14 +391,14 @@ Values that could not be checked against a source are left blank rather than gue
 
 |ID|REQUIREMENT|LINE OF CODE|
 |---|---|---|
-|US-01|The system shall display the student's current dining dollar balance.|**Frontend:** `apps/web/src/pages/app/DashboardPage.tsx` DashboardPage (shows the balance); `apps/web/src/pages/app/ProfilePage.tsx` ProfilePage (edit balance); `apps/web/src/hooks/useDashboard.ts` useDashboard; `apps/web/src/lib/api.ts` fetchDashboard, fetchProfile, updateProfile.<br>**Backend:** `packages/express-backend/services/user-service.ts` getProfile, updateProfile, getDashboard; routes `GET /api/profile`, `PATCH /api/profile`, `GET /api/dashboard` in `packages/express-backend/backend.ts`.<br>**iOS:** `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen; `apps/mobile/src/screens/ProfileScreen.tsx` ProfileScreen; `apps/mobile/src/hooks/useDashboard.ts` useDashboard; `packages/shared/src/api-client.ts` fetchDashboard, fetchProfile, updateProfile.|
-|US-02|The system shall allow the student to create and edit nutritional filters.|**Frontend:** `apps/web/src/pages/app/OnboardingPage.tsx` OnboardingPage; `apps/web/src/pages/app/ProfilePage.tsx` ProfilePage; `apps/web/src/lib/api.ts` completeOnboarding, saveGoals, updatePreferences, fetchPreferences.<br>**Backend:** `packages/express-backend/services/user-service.ts` completeOnboarding, upsertGoals, upsertPreferences, getPreferences; routes `PUT /api/goals`, `PUT /api/preferences`, `POST /api/onboarding/complete` in `backend.ts`; the input checks `validate`, `validateStringArrays`.<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen; `apps/mobile/src/screens/ProfileScreen.tsx` ProfileScreen; `packages/shared/src/api-client.ts` completeOnboarding, updatePreferences, fetchPreferences; `packages/shared/src/onboarding.ts` (form rules shared with the web).|
+|US-01|The system shall display the student's current dining dollar balance.|**Frontend:** `apps/web/src/pages/app/DashboardPage.tsx` DashboardPage (shows the balance); `apps/web/src/components/TodaysMeals.tsx` TodaysMeals (remove a mistaken meal log with a refund); `apps/web/src/pages/app/ProfileSectionPage.tsx` ProfileSectionPage (Dining Dollars section, edit balance); `apps/web/src/hooks/useDashboard.ts` useDashboard; `apps/web/src/lib/api.ts` fetchDashboard, fetchProfile, updateProfile, deleteMealLog.<br>**Backend:** `packages/express-backend/services/user-service.ts` getProfile, updateProfile, getDashboard, deleteMealLog (the `delete_meal_log` database function refunds the charge); routes `GET /api/profile`, `PATCH /api/profile`, `GET /api/dashboard`, `DELETE /api/meal-logs/:logId` in `packages/express-backend/backend.ts`.<br>**iOS:** `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen (balance and today's meals); `apps/mobile/src/components/TodaysMeals.tsx` TodaysMeals (remove a meal logged by mistake, which refunds its Dining Dollars); `apps/mobile/src/screens/ProfileSectionScreen.tsx` ProfileSectionScreen (Dining Dollars section); `apps/mobile/src/hooks/useDashboard.ts` useDashboard; `packages/shared/src/api-client.ts` fetchDashboard, fetchProfile, updateProfile, deleteMealLog.|
+|US-02|The system shall allow the student to create and edit nutritional filters.|**Frontend:** `apps/web/src/pages/app/OnboardingPage.tsx` OnboardingPage; `apps/web/src/pages/app/ProfileSectionPage.tsx` ProfileSectionPage (Nutrition targets and Goals & diet sections); `packages/shared/src/profile-sections.ts` profileSectionSave, sendProfileSection; `apps/web/src/lib/api.ts` completeOnboarding, saveGoals, updatePreferences, fetchPreferences.<br>**Backend:** `packages/express-backend/services/user-service.ts` completeOnboarding, upsertGoals, upsertPreferences, getPreferences; routes `PUT /api/goals`, `PUT /api/preferences`, `POST /api/onboarding/complete` in `backend.ts`; the input checks `validate`, `validateStringArrays`.<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen; `apps/mobile/src/screens/ProfileSectionScreen.tsx` ProfileSectionScreen (Nutrition targets and Goals & diet sections); `packages/shared/src/api-client.ts` completeOnboarding, saveGoals, updatePreferences, fetchPreferences; `packages/shared/src/onboarding.ts` and `packages/shared/src/profile-sections.ts` (form rules shared with the web).|
 |US-03|The system shall generate food recommendations using the student's nutritional filters and dining dollar balance.|**Frontend:** `apps/web/src/pages/app/DashboardPage.tsx` DashboardPage; `apps/web/src/hooks/useRecommendations.ts` useRecommendations; `apps/web/src/lib/api.ts` fetchRecommendations.<br>**Backend:** `packages/express-backend/services/recommendation-service.ts` recommend, buildModel, solveModel, getRecommendations; route `GET /api/recommendations` in `backend.ts`.<br>**iOS:** `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen; `apps/mobile/src/hooks/useRecommendations.ts` useRecommendations; `packages/shared/src/api-client.ts` fetchRecommendations.|
 |US-04|The system shall display available nutritional information and dining dollar cost for each recommended item.|**Frontend:** `apps/web/src/pages/app/RecommendationDetailPage.tsx` RecommendationDetailPage; `apps/web/src/pages/app/MealDetailPage.tsx` MealDetailPage; `apps/web/src/components/NutritionSheet.tsx` NutritionSheet; `apps/web/src/components/MealCard.tsx` MealCard; `packages/shared/src/format.ts` formatAmount; `packages/shared/src/mealLog.ts` priceText.<br>**Backend:** `packages/express-backend/services/recommendation-service.ts` recommend (returns each meal's items, total price and nutrition); `packages/express-backend/services/menu-service.ts` getMenu; route `GET /api/menu`.<br>**iOS:** `apps/mobile/src/screens/RecommendationDetailScreen.tsx` RecommendationDetailScreen; `apps/mobile/src/screens/MealDetailScreen.tsx` MealDetailScreen; `apps/mobile/src/components/NutritionSheet.tsx` NutritionSheet; `apps/mobile/src/components/MealCard.tsx` MealCard.|
-|US-05|The system shall allow the student to filter recommendations by dining location.|**Frontend:** `apps/web/src/pages/app/MenuPage.tsx` MenuPage (location filter and Open now); `packages/shared/src/locations.ts` listedLocation; `packages/shared/src/explore.ts` exploreItems, exploreFilterOptions; `apps/web/src/hooks/useRecommendations.ts` useRecommendations (`locationId`).<br>**Backend:** `packages/express-backend/services/recommendation-service.ts` recommend (location candidates, `locationId` option); `packages/express-backend/services/menu-service.ts` restaurantAvailability, getMenu; `packages/express-backend/services/user-service.ts` listLocations; `packages/shared/src/hours.ts` getOpenStatus; routes `GET /api/locations`, `GET /api/recommendations?location_id=`.<br>**iOS:** `apps/mobile/src/screens/ExploreScreen.tsx` ExploreScreen (location filter and Open now); `apps/mobile/src/hooks/useRecommendations.ts` useRecommendations.|
-|US-06|The system shall allow the student to set a daily dining dollar target to pace spending throughout the quarter.|**Frontend:** `apps/web/src/pages/app/OnboardingPage.tsx` OnboardingPage; `apps/web/src/pages/app/ProfilePage.tsx` ProfilePage (daily target); `apps/web/src/pages/app/DashboardPage.tsx` DashboardPage (spending progress).<br>**Backend:** `packages/express-backend/services/user-service.ts` updateProfile, completeOnboarding; `packages/express-backend/services/recommendation-service.ts` mealBudget; routes `PATCH /api/profile`, `GET /api/meal-targets`.<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen; `apps/mobile/src/screens/ProfileScreen.tsx` ProfileScreen (daily target); `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen (spending progress).|
+|US-05|The system shall allow the student to filter recommendations by dining location.|**Frontend:** `apps/web/src/pages/app/MenuPage.tsx` MenuPage (Meals tab with filters and Open now, Locations tab); `apps/web/src/pages/app/LocationPage.tsx` LocationPage (one location's menu); `packages/shared/src/locations.ts` listedLocation; `packages/shared/src/explore.ts` exploreItems, exploreFilterGroups, exploreLocationList, locationMenu; `apps/web/src/hooks/useRecommendations.ts` useRecommendations (`locationId`).<br>**Backend:** `packages/express-backend/services/recommendation-service.ts` recommend (location candidates, `locationId` option); `packages/express-backend/services/menu-service.ts` restaurantAvailability, getMenu; `packages/express-backend/services/user-service.ts` listLocations; `packages/shared/src/hours.ts` getOpenStatus; routes `GET /api/locations`, `GET /api/recommendations?location_id=`.<br>**iOS:** `apps/mobile/src/screens/ExploreScreen.tsx` ExploreScreen (Meals tab with filters and Open now, Locations tab); `apps/mobile/src/screens/LocationScreen.tsx` LocationScreen (one location's menu); `apps/mobile/src/hooks/useRecommendations.ts` useRecommendations.|
+|US-06|The system shall allow the student to set a daily dining dollar target to pace spending throughout the quarter.|**Frontend:** `apps/web/src/pages/app/OnboardingPage.tsx` OnboardingPage and `apps/web/src/pages/app/ProfileSectionPage.tsx` ProfileSectionPage (daily target and Dining Dollars period, with `apps/web/src/components/BudgetPeriodFields.tsx` BudgetPeriodFields); `packages/shared/src/budget-period.ts` validateBudgetPeriod, suggestDailyBudget; `apps/web/src/pages/app/DashboardPage.tsx` DashboardPage (spending progress); `apps/web/src/components/NotificationCenter.tsx` NotificationCenter (spending-pace warning).<br>**Backend:** `packages/express-backend/services/user-service.ts` updateProfile, completeOnboarding; `packages/express-backend/services/recommendation-service.ts` mealBudget; `packages/express-backend/services/notification-service.ts` syncNotifications (uses budgetPace in `packages/shared/src/notifications.ts`); routes `PATCH /api/profile`, `GET /api/meal-targets`, `GET /api/notifications`.<br>**iOS:** `apps/mobile/src/screens/OnboardingScreen.tsx` OnboardingScreen and `apps/mobile/src/screens/ProfileSectionScreen.tsx` ProfileSectionScreen (daily target and Dining Dollars period, with `apps/mobile/src/components/BudgetPeriodFields.tsx` BudgetPeriodFields); `apps/mobile/src/screens/DashboardScreen.tsx` DashboardScreen (spending progress); `apps/mobile/src/components/NotificationCenter.tsx` NotificationCenter (spending-pace warning).|
 |US-07|The system shall show how closely each recommended meal matches the student's calorie and macronutrient targets.|**Frontend:** `apps/web/src/components/MacroMatch.tsx` MacroMatchSummary; used in `DashboardPage.tsx` DashboardPage, `RecommendationDetailPage.tsx` RecommendationDetailPage and `MealDetailPage.tsx` MealDetailPage (all in `apps/web/src/pages/app/`).<br>**Backend:** `packages/shared/src/macro-match.ts` macroMatch; `packages/express-backend/services/recommendation-service.ts` computeMealTargets, mealTargets, explain, recommend (macro_match and explanation); route `GET /api/meal-targets`.<br>**iOS:** `apps/mobile/src/components/MacroMatchSummary.tsx` MacroMatchSummary; used in `DashboardScreen.tsx`, `RecommendationDetailScreen.tsx` and `MealDetailScreen.tsx` (all in `apps/mobile/src/screens/`).|
-|US-08|The system shall allow the student to exclude recommended foods containing specified allergens or avoided ingredients.|**Frontend:** `apps/web/src/components/AvoidancePicker.tsx` AvoidancePicker (allergen chips and foods to avoid), used in `apps/web/src/pages/app/OnboardingPage.tsx` OnboardingPage and `apps/web/src/pages/app/ProfilePage.tsx` ProfilePage (which also have the dietary options); `apps/web/src/lib/api.ts` updatePreferences, completeOnboarding; `apps/web/src/pages/app/MealDetailPage.tsx` MealDetailPage (Allergens section); `packages/shared/src/allergens.ts` allergenLabel; `packages/shared/src/recommendation-helpers.ts` combinedAllergens.<br>**Backend:** `packages/express-backend/services/user-service.ts` upsertPreferences (route `PUT /api/preferences`); `packages/shared/src/dietary.ts` mealRestrictionReasons, isMealAllowed (used in `packages/express-backend/services/recommendation-service.ts` recommend); `packages/express-backend/scripts/menu-import/pipeline.ts` toItemRecords (allergen verification checks).<br>**iOS:** `apps/mobile/src/components/AvoidancePicker.tsx` AvoidancePicker, used in `apps/mobile/src/screens/OnboardingScreen.tsx` and `ProfileScreen.tsx`; `apps/mobile/src/screens/MealDetailScreen.tsx` MealDetailScreen (Allergens section, "Allergen info unavailable").|
+|US-08|The system shall allow the student to exclude recommended foods containing specified allergens or avoided ingredients.|**Frontend:** `apps/web/src/components/AvoidancePicker.tsx` AvoidancePicker (allergen chips and foods to avoid), used in `apps/web/src/pages/app/OnboardingPage.tsx` OnboardingPage and `apps/web/src/pages/app/ProfileSectionPage.tsx` ProfileSectionPage (Allergens & avoided foods section; the dietary options are in Goals & diet); `apps/web/src/lib/api.ts` updatePreferences, completeOnboarding; `apps/web/src/pages/app/MealDetailPage.tsx` MealDetailPage (Allergens section); `packages/shared/src/allergens.ts` allergenLabel; `packages/shared/src/recommendation-helpers.ts` combinedAllergens.<br>**Backend:** `packages/express-backend/services/user-service.ts` upsertPreferences (route `PUT /api/preferences`); `packages/shared/src/dietary.ts` mealRestrictionReasons, isMealAllowed (used in `packages/express-backend/services/recommendation-service.ts` recommend); `packages/express-backend/scripts/menu-import/pipeline.ts` toItemRecords (allergen verification checks).<br>**iOS:** `apps/mobile/src/components/AvoidancePicker.tsx` AvoidancePicker, used in `apps/mobile/src/screens/OnboardingScreen.tsx` and `ProfileSectionScreen.tsx` (Allergens & avoided foods section); `apps/mobile/src/screens/MealDetailScreen.tsx` MealDetailScreen (Allergens section, "Allergen info unavailable").|
 |US-09|The system shall allow the student to save and view favorite meals.|**Frontend:** `apps/web/src/hooks/useSavedMeals.ts` useSavedMeals; `apps/web/src/pages/app/SavedMealsPage.tsx` SavedMealsPage; `apps/web/src/pages/app/MealDetailPage.tsx` MealDetailPage (save button); `apps/web/src/lib/api.ts` fetchSavedMeals, saveMeal, unsaveMeal.<br>**Backend:** `packages/express-backend/services/user-service.ts` listSavedMeals, saveMeal, unsaveMeal; routes `GET /api/saved-meals`, `PUT /api/saved-meals/:mealId`, `DELETE /api/saved-meals/:mealId`.<br>**iOS:** `apps/mobile/src/hooks/useSavedMeals.ts` useSavedMeals; `apps/mobile/src/screens/SavedScreen.tsx` SavedScreen; `apps/mobile/src/screens/MealDetailScreen.tsx` and `ExploreScreen.tsx` (bookmark); `packages/shared/src/api-client.ts` fetchSavedMeals, saveMeal, unsaveMeal.|
 
 
@@ -402,6 +425,22 @@ Values that could not be checked against a source are left blank rather than gue
 
    - The app itself does not call any AI service. The recommendations are deterministic.
 
+   **Alan Mathew**
+
+   - I used Claude Code, made by Anthropic, in VS Code for coding. I used ChatGPT to plan tickets and to write and review the prompts I gave Claude Code. I also used GitHub Copilot.
+
+   - For coding in Claude Code I used Claude Opus. For planning tickets and writing and reviewing prompts I used ChatGPT (GPT 6 Luna). GitHub Copilot is a co-author on one Sprint 2 commit.
+
+   - What I used it for:
+
+      - Sprint 2: connecting the Express backend to Supabase (with GitHub Copilot).
+
+      - Sprint 4: the authentication sequence diagrams and the Terraform infrastructure foundation.
+
+      - Sprint 5: deploying the backend to Vercel, the shared backend logic refactor (#96), the authentication refactor (#97), editing nutrition targets and meal log refunds (#98), the semester-aware Dining Dollars budget (#99), in-app notifications and meal reminders (#100), the UI/UX refactor of onboarding, Home, Macro Match, Profile and Explore (#101), and the mobile web export and AWS cloud deployment with its documentation (#108). I tested the app on my iPhone in Expo Go and as a home-screen web app.
+
+   - The app itself does not call any AI service. The recommendations are deterministic.
+
    **Other team members: TODO**
 
 - **<u>PROMPTS USED DURING CODING:</u>**
@@ -417,5 +456,17 @@ Values that could not be checked against a source are left blank rather than gue
    - The brief listed the checks to run before each commit: build, lint, typecheck and tests.
 
    - How I checked the output: I reviewed every change before pushing. I required build, lint, typecheck and tests to pass. I compared the menu data against the official chain sources. I opened all the PRs myself and my teammates reviewed and merged them.
+
+   **Alan Mathew**
+
+   - For each ticket I planned the work with ChatGPT and used it to write a prompt for Claude Code that listed the GitHub issue, what to build and the acceptance criteria.
+
+   - The prompt told Claude to inspect the related code, tests and conventions first and to explain which files and layers would change before editing anything.
+
+   - The prompt had rules, such as "reuse existing components and shared helpers instead of duplicating logic", "keep API contracts, authentication and database behavior unless asked", "ask before guessing a missing requirement" and "never weaken or delete tests to make them pass".
+
+   - The prompt listed the checks to run after each change: lint, typecheck, tests and build for the web, shared, backend and mobile packages.
+
+   - How I checked the output: I used ChatGPT to review my prompts before sending them. I reviewed every change before committing and required lint, typecheck and tests to pass. I tested the app in the browser and on my iPhone. I opened a pull request for each feature branch and merged it into main after the checks passed.
 
    **Other team members: TODO**
