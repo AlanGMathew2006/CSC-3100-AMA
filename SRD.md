@@ -26,7 +26,7 @@ _<u>REPOSITORY.)</u>_
 
 - **GITHUB:** https://github.com/AlanGMathew2006/CSC-3100-AMA 
 
-- **DEPLOYMENT:** [LINK TO LIVE SITE] 
+- **DEPLOYMENT:** Mobile app (web build) and API on AWS: https://d3fb0orvkk0gia.cloudfront.net (setup in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)). Web app: https://polyprovision-web.vercel.app 
 
 # **DOCUMENT HISTORY:** 
 
@@ -315,6 +315,8 @@ flowchart LR
 ```
 
 - **<u>IOS APP:</u>** `apps/mobile` is an Expo (React Native) app that is a second client of the same API and Supabase project. It signs in with Supabase email and password (session kept on the device), calls the API through `packages/shared/src/api-client.ts` (the same client the web app's `apps/web/src/lib/api.ts` uses: same endpoints and one refresh-and-retry on a 401), and has the same screens as the web app: Welcome, Log in (with Forgot password, which sends the same reset email and opens the web reset page), Sign up, onboarding, Home, recommended meal, Explore, meal and combo details, Saved and Profile. Pure logic (formatting, "unavailable" rules, filters, Macro Match helpers, meal log builders, dashboard numbers, form rules) lives in `packages/shared` and is used by both apps. It also offers Continue with Google through Supabase's browser OAuth with PKCE (return link `polyprovision://auth/callback`, `apps/mobile/src/auth/googleSignIn.ts`); email confirmation and reset links still open the web app. `apps/mobile/README.md` explains how the app keeps its own React 19 copy next to the web app's React 18.
+
+- **<u>DEPLOYMENT:</u>** The Expo app is also exported as a website (`npm run export:web --workspace=apps/mobile`) and hosted on AWS in us-west-2, so students use it from a link and can add it to their phone's home screen instead of installing it from an app store. A private S3 bucket holds the web build and CloudFront serves it over HTTPS. CloudFront also forwards `/api/*` and `/health` to an Application Load Balancer, which sends them to the Express API running as one ECS Fargate task (image in ECR, logs in CloudWatch). The app and the API share one address, so no custom domain or cross-origin setup is needed. Security groups let only CloudFront reach the load balancer and only the load balancer reach the API. Supabase still hosts Auth and Postgres. The web app (`apps/web`) stays on Vercel. The diagram, services, setup steps, security and monitoring are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 - **<u>TESTING AND VERIFICATION:</u>** [`TESTING.md`](TESTING.md) describes how the project is tested: unit tests in `packages/shared` and the backend, system tests of the API with a stubbed database, UI tests of the web pages with Vitest and Testing Library, and Jest tests of the iOS screens with the API mocked. The quality workflow in `.github/workflows/quality-checks.yml` runs lint, tests and the build for the web, shared and backend packages, and typecheck, lint, tests and a React duplicate check for the iOS app, on every pull request. The iOS app was also tried by hand on an iPhone with Expo Go.
 
